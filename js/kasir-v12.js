@@ -377,7 +377,6 @@
         b.onclick = function () {
           if (amtInput.readOnly) return;
           amtInput.value = fmtNum(parseNum(amtInput.value) + v);
-          if (typeof calculateTaxPreview === 'function') calculateTaxPreview();
           beepScan();
         };
         nomPills.appendChild(b);
@@ -1064,9 +1063,8 @@
       d.unitPrice = unitP;
       d.qty = newQty;
       d.amount = unitP * newQty;
-      var isOut = (d.category === 'cogs' || d.category === 'expense');
-      d.tax12 = isOut ? Math.round(d.amount * 12 / 112) : 0;
-      d.dpp = isOut ? (d.amount - d.tax12) : d.amount;
+      d.tax12 = 0;
+      d.dpp = d.amount;
     }
     localStorage.setItem('fm_kasir_drafts', JSON.stringify(draftList));
     beepScan();

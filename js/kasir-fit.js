@@ -37,7 +37,6 @@
     C + ' #tx-amount{font-size:15px!important;padding:4px 8px!important;line-height:1.2!important}' +
     C + '>div:has(>#tx-amount)>div:first-child>span{display:none!important}' +
     C + ' #tx-lock-note{font-size:9px!important;margin:0 0 1px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important}' +
-    C + ' #pajak-preview-box{margin-top:3px!important;padding:4px 8px!important;font-size:10px!important}' +
     C + ' #pay-bank-extra{margin-top:3px!important}' +
     C + ' #btn-save-draft{padding-top:6px!important;padding-bottom:6px!important;font-size:12px!important;border-radius:12px!important}' +
     C + ' #product-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;max-height:50px!important;overflow-y:auto!important;scrollbar-width:none!important}' +

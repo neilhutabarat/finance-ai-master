@@ -12,7 +12,7 @@
       '[Perubahan] Form Kasir lebih lega dan mudah dibaca, semua muat dalam satu layar',
       '[Perubahan] Cara bayar kini dipilih di jendela Konfirmasi Pembayaran',
       '[Perubahan] Fitur Kirim Struk lewat WhatsApp tidak tersedia lagi',
-      '[Perbaikan] Hitungan pajak PPN 12% kini lebih tepat',
+      '[Perubahan] Fitur Pajak 12% dan Laporan Pajak dihapus dari aplikasi',
       '[Perbaikan] Jendela pop-up lebih mudah dibaca',
       '[Keamanan] Peningkatan keamanan akun dan data toko',
       '[Perbaikan] Perbaikan bug dan peningkatan stabilitas'

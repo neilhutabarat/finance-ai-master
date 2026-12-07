@@ -1,8 +1,8 @@
 /* billing.js — ESTIMASI biaya layanan per detik (bukan tagihan, bukan pascabayar).
    Data disimpan di Firestore: tenant_ctrl/<ID>.billing  (ditulis Tower, dibaca halaman toko)
    {
-     base, modePrice, disc, tier,        // rincian terakhir (sebelum PPN)
-     a,                                  // total per siklus termasuk PPN 12% (angka terakhir)
+     base, modePrice, disc, tier,        // rincian terakhir 
+     a,                                  // total per siklus (angka terakhir)
      segs: [{ f: ms, a: total }],        // riwayat tarif (supaya ganti paket di tengah siklus tetap akurat)
      startMs, graceDays, autoFreeze, installMonths, paidCount
    }
@@ -11,7 +11,7 @@
    Dipakai oleh: provider.html (panel & tabel), manager.html + dashboard.html (kartu), kasir/manager/dashboard (pembekuan otomatis). */
 (function () {
   'use strict';
-  var WIB = 7 * 3600000, DAY = 86400000, PPN = 1.12;
+  var WIB = 7 * 3600000, DAY = 86400000, PPN = 1; /* tanpa pajak */
 
   function wall(ms) { var d = new Date(ms + WIB); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() }; }
   function dim(y, m) { return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }
@@ -79,7 +79,7 @@
   function toLocalInput(ms) { var w = wall(ms), p = function (x) { return String(x).padStart(2, '0'); }; return w.y + '-' + p(w.m + 1) + '-' + p(w.d) + 'T' + p(w.h) + ':' + p(w.mi); }
   function fromLocalInput(v) { var t = Date.parse(String(v) + ':00Z'); return isNaN(t) ? 0 : t - WIB; }
   /* total per siklus dari komponen */
-  function cycleTotal(base, modePrice, disc, ppnOn) { return Math.round(((Number(base) || 0) + Math.max(0, (Number(modePrice) || 0) - (Number(disc) || 0))) * (ppnOn === false ? 1 : PPN) * 100) / 100; }
+  function cycleTotal(base, modePrice, disc) { return Math.round(((Number(base) || 0) + Math.max(0, (Number(modePrice) || 0) - (Number(disc) || 0))) * 100) / 100; }
 
   window.FM_BILL = { meter: meter, status: status, cycle: cycle, dueAt: dueAt, curA: curA, ok: ok, freezeNow: freezeNow, color: color, fmt: fmt, fmt0: fmt0, dateText: dateText,
     toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, cycleTotal: cycleTotal, PPN: PPN, DAY: DAY };

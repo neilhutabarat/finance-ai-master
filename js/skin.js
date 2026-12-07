@@ -653,7 +653,7 @@
 
   /* ===================== dock ===================== */
   var MAP = {
-    mutasi: ['Mutasi', 'swap'], tax: ['Pajak', 'tax'], ledger: ['Buku Besar', 'book'], closing_history: ['Closing', 'clock'],
+    mutasi: ['Mutasi', 'swap'], ledger: ['Buku Besar', 'book'], closing_history: ['Closing', 'clock'],
     labarugi: ['Laba Rugi', 'chart'], audit_trail: ['Audit', 'shield']
   };
   function buildDock() {
@@ -725,7 +725,7 @@
 
   /* ===================== judul pop-up bawaan ===================== */
   var TITLES = {
-    mutasi: ['Mutasi Kas Sah', 'Daftar struk dan transaksi yang sudah final'], tax: ['Pajak 12%', 'Rekap PPN dari belanja'],
+    mutasi: ['Mutasi Kas Sah', 'Daftar struk dan transaksi yang sudah final'],
     ledger: ['Buku Besar', 'Rincian per akun'], closing_history: ['Riwayat Closing', 'Catatan penyerahan uang kas'],
     labarugi: ['Laporan Laba Rugi', 'Performa usaha berjalan'], audit_trail: ['Riwayat Audit Manager', 'Jejak koreksi, void, dan perubahan akun'],
     coa_mgmt: ['Kelola Akun & Produk', 'Atur akun COA dan produk toko'], add_cashier_request: ['Buka Kasir Baru', 'Permintaan terminal tambahan'],

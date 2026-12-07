@@ -254,11 +254,11 @@
     <!-- MAIN KASIR CONTENT -->
     <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 flex-1 space-y-5 -mt-3">
 
-        <!-- BARIS ATAS: KARTU SALDO LACI KASIR + KARTU PAJAK KECIL -->
+        <!-- BARIS ATAS: KARTU SALDO LACI KASIR -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
             
             <!-- 1. KARTU SALDO LACI KASIR (PUTIH 3D GLASS KILAP) -->
-            <div class="fm-saldo md:col-span-8 white-ice-glass-card p-5 sm:p-6 flex flex-col justify-between space-y-3">
+            <div class="fm-saldo md:col-span-12 white-ice-glass-card p-5 sm:p-6 flex flex-col justify-between space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-200/80 pb-2.5 relative z-10">
                     <div class="flex items-center space-x-2">
                         <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shadow-sm">
@@ -303,27 +303,6 @@
                 </div>
             </div>
 
-            <!-- 2. KARTU PAJAK 12% KECIL (PUTIH 3D GLASS KILAP BERAKSEN EMAS) -->
-            <div onclick="showTaxExplainer()" role="button" tabindex="0" class="fm-gone md:col-span-4 cursor-pointer white-ice-glass-card p-5 sm:p-6 flex flex-col justify-between select-none border-amber-200/80">
-                <div class="flex items-center justify-between relative z-10">
-                    <span class="text-[11px] font-black tracking-wider text-amber-900 uppercase flex items-center">
-                        <i data-lucide="landmark" class="w-3.5 h-3.5 mr-1.5 text-amber-700"></i>
-                        PAJAK 12% UNTUK NEGARA
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-200/90 border border-amber-300 text-amber-950 font-mono shadow-xs">
-                        PPN 12%
-                    </span>
-                </div>
-                <div class="my-2 relative z-10">
-                    <h3 id="stat-total-pajak-sumbang" class="text-2xl sm:text-3xl font-black text-amber-950 tracking-tight font-mono">
-                        Rp 0
-                    </h3>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-amber-900 pt-1 border-t border-amber-200/80 relative z-10 font-medium">
-                    <span class="truncate">Akumulasi 12% belanja tools.</span>
-                    <span class="font-bold text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-full text-[10px] shrink-0 ml-1">Info</span>
-                </div>
-            </div>
         </div>
 
         <!-- GRID 2 KOLOM: FORM INPUT TRANSAKSI (KIRI) + DRAFT ANTREAN & DATA SAH (KANAN) -->
@@ -402,9 +381,6 @@
                     <div>
                         <div class="flex justify-between items-center mb-1">
                             <label class="text-xs font-black text-slate-700">Pilih Akun Mutasi / Produk Toko</label>
-                            <span id="tax-estimate-pill" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300 font-mono">
-                                PPN 12% Inklusif
-                            </span>
                         </div>
                         <select id="tx-account" onchange="updateCategoryBadge()" class="w-full glass-input rounded-2xl p-3 text-xs font-bold outline-none cursor-pointer">
                             <option value="">-- Memuat Akun COA & Produk --</option>
@@ -444,18 +420,8 @@
                             <span class="text-[10px] font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200 font-mono">Titik Otomatis</span>
                         </div>
                         <p id="tx-lock-note" class="hidden text-[10px] font-bold text-slate-500 mb-1">🔒 Harga mengikuti produk. Hanya manager yang dapat mengubah harga di menu produk.</p>
-                        <input type="text" id="tx-amount" oninput="formatInputThousand(this); calculateTaxPreview();" placeholder="0" class="w-full glass-input rounded-2xl p-3.5 text-xl font-black text-slate-900 outline-none tracking-wide font-mono" required>
+                        <input type="text" id="tx-amount" oninput="formatInputThousand(this);" placeholder="0" class="w-full glass-input rounded-2xl p-3.5 text-xl font-black text-slate-900 outline-none tracking-wide font-mono" required>
                         
-                        <div id="pajak-preview-box" class="hidden mt-2 p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs space-y-1">
-                            <div class="flex justify-between text-slate-600 font-medium">
-                                <span>Nilai Asli Bersih:</span>
-                                <span id="preview-dpp" class="font-bold font-mono text-slate-900">Rp 0</span>
-                            </div>
-                            <div class="flex justify-between text-amber-900 font-bold border-t border-amber-200/80 pt-1 cursor-pointer" onclick="showTaxExplainer()">
-                                <span>Termasuk Pajak Negara 12%:</span>
-                                <span id="preview-ppn" class="font-mono">Rp 0 (Info)</span>
-                            </div>
-                        </div>
                     </div>
 
                     <div>
@@ -540,11 +506,6 @@
                         <i data-lucide="arrow-left-right" class="w-4 h-4 text-cyan-400 mb-1"></i>
                         <h4 class="font-black text-xs">Mutasi Sah</h4>
                         <p class="text-[10px] text-slate-300">Daftar struk final</p>
-                    </button>
-                    <button onclick="openModal('tax')" class="p-3.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-left transition active:scale-95 shadow-md">
-                        <i data-lucide="receipt" class="w-4 h-4 text-amber-200 mb-1"></i>
-                        <h4 class="font-black text-xs">Pajak 12%</h4>
-                        <p class="text-[10px] text-amber-100">Fiskal belanja</p>
                     </button>
                     <button onclick="openModal('ledger')" class="p-3.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-left transition active:scale-95 shadow-md col-span-2 sm:col-span-1">
                         <i data-lucide="book-open" class="w-4 h-4 text-purple-200 mb-1"></i>
@@ -640,23 +601,6 @@
                     </div>
                 </div>
 
-                <div id="popup-content-tax" class="space-y-4 hidden">
-                    <div class="overflow-x-auto border border-amber-200 rounded-2xl bg-white/80">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-amber-100 text-[11px] font-black uppercase text-amber-950 border-b border-amber-200">
-                                <tr>
-                                    <th class="py-3 px-3">Tanggal</th>
-                                    <th class="py-3 px-3">Pos Pengeluaran</th>
-                                    <th class="py-3 px-3">Keterangan</th>
-                                    <th class="py-3 px-3 text-right">Total Transaksi</th>
-                                    <th class="py-3 px-3 text-right bg-amber-200 font-black">Pajak 12%</th>
-                                    <th class="py-3 px-3 text-right">Nilai Bersih</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tax-table-body"></tbody>
-                        </table>
-                    </div>
-                </div>
 
                 <div id="popup-content-ledger" class="space-y-4 hidden">
                     <div id="kasir-per-account-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -687,26 +631,6 @@
         </div>
     </div>
 
-    <!-- MODAL PENJELASAN PAJAK 12% -->
-    <div id="modal-tax-explainer" style="display: none;" class="hidden fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="modal-sheet-glass w-full max-w-sm p-6 space-y-4 text-center">
-            <div class="w-12 h-12 bg-amber-100 text-amber-800 rounded-2xl flex items-center justify-center mx-auto shadow-sm">
-                <i data-lucide="info" class="w-6 h-6"></i>
-            </div>
-            <div>
-                <h3 class="font-black text-sm text-slate-900">Catatan Pajak 12%</h3>
-                <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300 mt-1 inline-block">
-                    Pajak Belanja Inklusif
-                </span>
-            </div>
-            <p class="text-xs text-slate-700 leading-relaxed bg-amber-50 p-3.5 rounded-2xl border border-amber-200 text-left font-medium">
-                Kolom ini hanya catatan transparan agar kamu tahu berapa rupiah dari belanjaanmu yang sudah disumbangkan ke kas negara.
-            </p>
-            <button onclick="closeTaxExplainer()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-2.5 rounded-xl text-xs transition active:scale-95 shadow-md">
-                Saya Paham
-            </button>
-        </div>
-    </div>
 
     <!-- MODAL CUACA (PLUS & PRO) -->
     <div id="modal-weather-dialog" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4">
@@ -1064,13 +988,12 @@
             if (dw) { const mx = (window.FM_PROMO && FM_PROMO.maxManualPct()) || 0; dw.classList.toggle('hidden', !(mx > 0 || dc.disc > 0)); const dn = document.getElementById('tx-disc'); if (dn) dn.parentElement.classList.toggle('hidden', !(mx > 0)); document.getElementById('tx-disc-note').innerText = dc.disc ? `${dc.name}: -Rp ${formatThousandSeparator(dc.disc)} (harga normal Rp ${formatThousandSeparator(dc.gross)})` : ''; }
             document.getElementById('tx-amount').value = formatThousandSeparator(dc.net);
             document.getElementById('tx-desc').value = `Penjualan ${opt.dataset.name}${un.per > 1 ? ' (' + un.name + ')' : ''} x${qty}`;
-            calculateTaxPreview();
         }
 
         function onQtyChange() { applyQtyToForm(); }
         function onQty2Change() {
             const q = Math.max(1, parseInt(document.getElementById('tx-qty2').value) || 1), p = parseThousandSeparator(document.getElementById('tx-price2').value) || 0;
-            if (p > 0) { document.getElementById('tx-amount').value = formatThousandSeparator(q * p); calculateTaxPreview(); }
+            if (p > 0) { document.getElementById('tx-amount').value = formatThousandSeparator(q * p); }
         }
         function changeQty2(delta) { const el = document.getElementById('tx-qty2'); el.value = Math.max(1, (parseInt(el.value) || 1) + delta); onQty2Change(); }
         function changeQty(delta) {
@@ -1083,7 +1006,6 @@
             const select = document.getElementById('tx-account');
             const opt = select.options[select.selectedIndex];
             const badge = document.getElementById('tx-cat-badge');
-            const taxPill = document.getElementById('tax-estimate-pill');
 
             document.getElementById('tx-qty-wrap').classList.add('hidden');
             { const q2 = document.getElementById('tx-qty2-wrap'); if (q2) { q2.classList.toggle('hidden', !(opt && opt.value && opt.dataset.isProduct !== 'true')); if (preserveQty !== true) { document.getElementById('tx-qty2').value = 1; document.getElementById('tx-price2').value = ''; } } }
@@ -1097,16 +1019,14 @@
                 badge.innerText = `PRODUK TOKO (+ Kas Masuk)`;
                 badge.className = `mt-1.5 text-[11px] font-black px-2.5 py-1 rounded-xl border inline-block text-emerald-800 bg-emerald-50 border-emerald-200`;
                 badge.classList.remove('hidden');
-                taxPill.classList.add('hidden');
-                calculateTaxPreview();
                 return;
             }
 
             if (opt && opt.dataset.category) {
                 const map = {
                     sales: { text: "INCOME (+ Kas Masuk)", color: "text-emerald-800 bg-emerald-50 border-emerald-200" },
-                    cogs: { text: "OUTCOME Produksi (- Kas Keluar + Pajak 12%)", color: "text-amber-800 bg-amber-50 border-amber-200" },
-                    expense: { text: "OUTCOME Operasional (- Kas Keluar + Pajak 12%)", color: "text-rose-800 bg-rose-50 border-rose-200" },
+                    cogs: { text: "OUTCOME Produksi (- Kas Keluar)", color: "text-amber-800 bg-amber-50 border-amber-200" },
+                    expense: { text: "OUTCOME Operasional (- Kas Keluar)", color: "text-rose-800 bg-rose-50 border-rose-200" },
                     prive: { text: "PRIVE Pemilik (- Kas Keluar)", color: "text-purple-800 bg-purple-50 border-purple-200" },
                     aset: { text: "ASET (- Kas Keluar, masuk Neraca, bukan beban)", color: "text-sky-800 bg-sky-50 border-sky-200" },
                     hutang: { text: "BAYAR HUTANG (- Kas Keluar, kurangi hutang)", color: "text-slate-800 bg-slate-100 border-slate-300" },
@@ -1117,37 +1037,11 @@
                 badge.className = `mt-1.5 text-[11px] font-black px-2.5 py-1 rounded-xl border inline-block ${cfg.color}`;
                 badge.classList.remove('hidden');
 
-                if (opt.dataset.category === 'cogs' || opt.dataset.category === 'expense') {
-                    if ((function () { try { return !!(window.FM_PLANS && FM_PLANS.has('tax', 'kasir')); } catch (e) { return false; } })()) taxPill.classList.remove('hidden'); else taxPill.classList.add('hidden');
-                } else {
-                    taxPill.classList.add('hidden');
-                }
             } else {
                 badge.classList.add('hidden');
-                taxPill.classList.add('hidden');
-            }
-            calculateTaxPreview();
-        }
-
-        function calculateTaxPreview() {
-            const rawAmount = document.getElementById('tx-amount').value;
-            const amount = parseThousandSeparator(rawAmount);
-            const select = document.getElementById('tx-account');
-            const opt = select.options[select.selectedIndex];
-            const isOutcome = (opt && (opt.dataset.category === 'cogs' || opt.dataset.category === 'expense') && opt.dataset.isProduct !== "true");
-
-            const previewBox = document.getElementById('pajak-preview-box');
-            /* kotak pajak hanya tampil bila fitur "Pajak PPN 12%" aktif untuk toko ini (diatur di Tower / paket) */
-            const taxOn = (function () { try { return !!(window.FM_PLANS && FM_PLANS.has('tax', 'kasir')); } catch (e) { return false; } })();
-            if (taxOn && isOutcome && amount > 0) {
-                previewBox.classList.remove('hidden');
-                const tax = Math.round(amount * 12 / 112);
-                document.getElementById('preview-dpp').innerText = "Rp " + formatThousandSeparator(amount - tax);
-                document.getElementById('preview-ppn').innerText = "Rp " + formatThousandSeparator(tax) + " (12%)";
-            } else {
-                previewBox.classList.add('hidden');
             }
         }
+
 
         let _lastDraftSave = 0;
         function saveToDraftKasir() {
@@ -1183,8 +1077,6 @@
                 amount = dcRes.net; // harga selalu dari produk (dikurangi diskon), tidak bisa diketik kasir
             }
             if (!isProd) { const q2v = document.getElementById('tx-qty2'); qty = Math.max(1, parseInt(q2v && q2v.value) || 1); unitPrice = parseThousandSeparator((document.getElementById('tx-price2') || {}).value) || 0; }
-            const taxAmount = (isOutcome && !isProd) ? Math.round(amount * 12 / 112) : 0;
-            const dppAmount = (isOutcome && !isProd) ? (amount - taxAmount) : amount;
 
             if (editId) {
                 const idx = draftList.findIndex(d => d.id === editId);
@@ -1198,8 +1090,8 @@
                         qty: qty, unitName: unitName, per: per, discount: dcRes.disc, promo: dcRes.name, discManual: discManual,
                         unitPrice: unitPrice,
                         amount: amount,
-                        tax12: taxAmount,
-                        dpp: dppAmount,
+                        tax12: 0,
+                        dpp: amount,
                         desc: desc || opt.dataset.name,
                         staff: staff,
                         dateISO: dateVal,
@@ -1217,8 +1109,8 @@
                     qty: qty, unitName: unitName, per: per, discount: dcRes.disc, promo: dcRes.name, discManual: discManual,
                     unitPrice: unitPrice,
                     amount: amount,
-                    tax12: taxAmount,
-                    dpp: dppAmount,
+                    tax12: 0,
+                    dpp: amount,
                     desc: desc || opt.dataset.name,
                     staff: staff,
                     dateISO: dateVal,
@@ -1365,7 +1257,6 @@
             setAmountLocked(false);
             document.getElementById('tx-amount').value = "";
             document.getElementById('tx-desc').value = "";
-            document.getElementById('pajak-preview-box').classList.add('hidden');
             document.getElementById('btn-save-text').innerText = "Simpan ke Antrean Draft";
             document.getElementById('btn-cancel-edit').classList.add('hidden');
         }
@@ -1417,8 +1308,8 @@
                     ...(d.discount ? { discount: d.discount, promo: d.promo || '' } : {}),
                     unitPrice: d.unitPrice || 0,
                     amount: d.amount,
-                    tax12: d.tax12,
-                    dpp: d.dpp,
+                    tax12: 0,
+                    dpp: d.amount,
                     desc: d.desc,
                     staff: d.staff,
                     isClosed: false,
@@ -1570,7 +1461,6 @@
 
         function renderAllReports() {
             renderKasirTable();
-            renderTaxTable();
             renderPerAccountKasir();
             calculateKasirLiveBalance();
         }
@@ -1647,31 +1537,6 @@
             netEl.className = netKumulatif < 0 ? "text-sm sm:text-xl font-black text-rose-600 font-mono relative z-10" : "text-sm sm:text-xl font-black text-emerald-700 font-mono relative z-10";
         }
 
-        function renderTaxTable() {
-            const tbody = document.getElementById('tax-table-body');
-            if (!tbody) return;
-            tbody.innerHTML = "";
-            let totalTax = 0;
-
-            const outcomes = myTx().filter(t => t.category !== 'sales');
-            outcomes.forEach(tx => {
-                const tax = tx.tax12 || Math.round(tx.amount * 12 / 112);
-                totalTax += tax;
-                const tr = document.createElement('tr');
-                tr.className = "border-b border-amber-200 text-xs font-medium";
-                tr.innerHTML = `
-                    <td class="py-2.5 px-3 font-mono text-slate-700">${tx.dateFull}</td>
-                    <td class="py-2.5 px-3 font-bold text-slate-900">[${fmEsc(tx.accountCode)}] ${fmEsc(tx.accountName)}</td>
-                    <td class="py-2.5 px-3 text-slate-600">${fmEsc(tx.desc || '-')}</td>
-                    <td class="py-2.5 px-3 text-right font-semibold font-mono text-slate-900">Rp ${formatThousandSeparator(tx.amount)}</td>
-                    <td class="py-2.5 px-3 text-right font-black text-amber-900 bg-amber-100 font-mono">Rp ${formatThousandSeparator(tax)}</td>
-                    <td class="py-2.5 px-3 text-right text-slate-600 font-mono">Rp ${formatThousandSeparator(tx.dpp || (tx.amount - tax))}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            document.getElementById('stat-total-pajak-sumbang').innerText = "Rp " + formatThousandSeparator(totalTax);
-        }
 
         function renderPerAccountKasir() {
             const container = document.getElementById('kasir-per-account-grid');
@@ -1729,23 +1594,14 @@
             }
         }
 
-        window.showTaxExplainer = function() {
-            const m = document.getElementById('modal-tax-explainer');
-            if (m) { m.classList.remove('hidden'); m.style.display = 'flex'; }
-        };
-        window.closeTaxExplainer = function() {
-            const m = document.getElementById('modal-tax-explainer');
-            if (m) { m.classList.add('hidden'); m.style.display = 'none'; }
-        };
 
         window.openModal = function(type) {
-            ['mutasi', 'tax', 'ledger', 'closing_history'].forEach(k => {
+            ['mutasi', 'ledger', 'closing_history'].forEach(k => {
                 const el = document.getElementById(`popup-content-${k}`);
                 if (el) el.classList.add('hidden');
             });
 
             if (type === 'mutasi') document.getElementById('popup-content-mutasi').classList.remove('hidden');
-            else if (type === 'tax') document.getElementById('popup-content-tax').classList.remove('hidden');
             else if (type === 'ledger') document.getElementById('popup-content-ledger').classList.remove('hidden');
             else if (type === 'closing_history') {
                 renderClosingHistoryTable();

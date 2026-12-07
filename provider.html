@@ -395,7 +395,6 @@
                                     <th class="py-2.5 px-3">Bulan & Tahun</th>
                                     <th class="py-2.5 px-3 text-right">Total Transaksi</th>
                                     <th class="py-2.5 px-3 text-right">Omzet Jaringan</th>
-                                    <th class="py-2.5 px-3 text-right">Sumbangan PPN 12%</th>
                                 </tr>
                             </thead>
                             <tbody id="network-monthly-table-body"></tbody>
@@ -487,18 +486,6 @@
                         <div id="al-result" class="hidden p-3 rounded-xl bg-emerald-950 border border-emerald-700 text-emerald-200 font-mono whitespace-pre-wrap"></div>
                     </div>
                 </div>
-                <div id="popup-content-tax_net" class="space-y-4 hidden">
-                    <div id="tx-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
-                    <div class="overflow-x-auto border border-white/10 rounded-2xl">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-900 text-[11px] font-black uppercase text-slate-400 border-b border-white/10">
-                                <tr><th class="py-2.5 px-3">Toko</th><th class="py-2.5 px-3 text-center">Fitur pajak di toko</th><th class="py-2.5 px-3 text-right">Pengeluaran bulan ini</th><th class="py-2.5 px-3 text-right">Pajak bulan ini</th><th class="py-2.5 px-3 text-right">Pajak sepanjang masa</th></tr>
-                            </thead>
-                            <tbody id="tx-body"></tbody>
-                        </table>
-                    </div>
-                    <p class="text-[11px] text-slate-400">Angka ini hitungan kontribusi pajak usaha (PPN 12% dari pengeluaran), bukan uang yang ditagih atau dibayarkan lewat aplikasi.</p>
-                </div>
 
                 <div id="popup-content-billing_net" class="space-y-4 hidden">
                     <div id="bn-summary" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs"></div>
@@ -510,7 +497,7 @@
                             <tbody id="bn-body"></tbody>
                         </table>
                     </div>
-                    <p class="text-[11px] text-slate-400">Semua angka di sini hanya estimasi realtime (tarif dasar, PPN 12% bila dicentang), bukan tagihan. Toko berstatus Uji Coba dihitung di kartu Estimasi Uji Coba, bukan di Estimasi Berjalan.</p>
+                    <p class="text-[11px] text-slate-400">Semua angka di sini hanya estimasi realtime (tarif dasar), bukan tagihan. Toko berstatus Uji Coba dihitung di kartu Estimasi Uji Coba, bukan di Estimasi Berjalan.</p>
                 </div>
                 <!-- 5. POPUP KELOLA COA PROVIDER -->
                 <div id="popup-content-provider_coa_mgmt" class="space-y-4 hidden">
@@ -1331,7 +1318,6 @@
             if (isOpen('inspect') && currentInspectId) renderInspect(currentInspectId);
             if (isOpen('tickets') && typeof renderTicketsList === 'function') renderTicketsList();
             if (isOpen('billing_net')) renderBillingNet();
-            if (isOpen('tax_net')) renderTaxNet();
         }
 
         // ===== AKTIVITAS TOKO (PRESENCE) =====
@@ -1542,8 +1528,8 @@
         /* Susunan paket rekomendasi (disepakati 24 Nov 2026), ditulis per tambahan; saat dipakai, tiap tab berisi lengkap (Plus = Basic + Plus, Pro = semua). */
         const PAKET_REC = {
             basic: ['mutasi_wa', 'bukti', 'diskon', 'piutang', 'absensi', 'wallpaper', 'theme', 'bahasa', 'billing_card', 'chat', 'coa', 'clock', 'weather', 'rates'],
-            plus: ['tax', 'stok', 'stok_input', 'stok_closing', 'stok_habis', 'jual_produk', 'satuan_ganda', 'barcode', 'ledger', 'arus_kas', 'anggaran', 'rekon', 'gaji', 'gaji_auto', 'dashboard', 'laporan_bulanan', 'backup', 'import_tx', 'offline_penuh'],
-            pro: ['stok_admin', 'stok_scan', 'neraca_ai', 'penjelasan', 'perubahan_modal', 'penyusutan', 'pajak_bulanan', 'harian_wa', 'grafik', 'audit', 'export_csv', 'analisa', 'instruksi']
+            plus: ['stok', 'stok_input', 'stok_closing', 'stok_habis', 'jual_produk', 'satuan_ganda', 'barcode', 'ledger', 'arus_kas', 'anggaran', 'rekon', 'gaji', 'gaji_auto', 'dashboard', 'laporan_bulanan', 'backup', 'import_tx', 'offline_penuh'],
+            pro: ['stok_admin', 'stok_scan', 'neraca_ai', 'penjelasan', 'perubahan_modal', 'penyusutan', 'harian_wa', 'grafik', 'audit', 'export_csv', 'analisa', 'instruksi']
         };
         /* tab Plus menampilkan isi Basic + Plus, tab Pro menampilkan semuanya, supaya paket yang lebih tinggi selalu terlihat lebih lengkap */
         function inT(k, t) { const L = t === 'pro' ? ['basic', 'plus', 'pro'] : t === 'plus' ? ['basic', 'plus'] : ['basic']; return L.some(function (x) { return PAKET_REC[x].indexOf(k) >= 0; }); }
@@ -2466,7 +2452,7 @@
             const box = document.getElementById('inspect-bill-card'); if (!box) return;
             if (tenant.isSinglePage || tenant.deletedByTower) { box.classList.add('hidden'); box.innerHTML = ''; billPanelFor = null; return; }
             const b = getCtrl(tenant.id).billing || null;
-            const sig = tenant.id + '|' + (b ? (b.segs ? b.segs.length : 0) + '|' + (b.paidCount || 0) + '|' + b.startMs + '|' + (b.a || 0) + '|' + (b.trial ? 't' : 'r') + (b.ppn === false ? 'n' : 'p') : 'none');
+            const sig = tenant.id + '|' + (b ? (b.segs ? b.segs.length : 0) + '|' + (b.paidCount || 0) + '|' + b.startMs + '|' + (b.a || 0) + '|' + (b.trial ? 't' : 'r') + '' : 'none');
             if (billPanelFor === sig) return; // jangan menimpa isian yang sedang diketik
             billPanelFor = sig;
             box.classList.remove('hidden');
@@ -2483,20 +2469,19 @@
                 '<div><label class="font-bold text-slate-300 block mb-1">Masa tenggang (hari)</label><input id="ib-grace" type="number" min="0" value="' + (b && typeof b.graceDays === 'number' ? b.graceDays : 3) + '" class="' + cls + '"></div>' +
                 '<div><label class="font-bold text-slate-300 block mb-1">Lama cicilan (bulan, 0 = tanpa)</label><input id="ib-inst" type="number" min="0" value="' + (b && typeof b.installMonths === 'number' ? b.installMonths : 36) + '" class="' + cls + '"></div>' +
                 '<label class="flex items-center gap-2 pt-6 font-bold text-slate-300"><input id="ib-freeze" type="checkbox" ' + (!b || b.autoFreeze !== false ? 'checked' : '') + '> Bekukan otomatis setelah masa tenggang</label>' +
-                '<label class="flex items-center gap-2 pt-2 font-bold text-slate-300"><input id="ib-ppn" type="checkbox" ' + (!b || b.ppn !== false ? 'checked' : '') + '> Hitung PPN 12%</label>' +
                 '</div>' +
                 '<div id="ib-prev" class="p-3 rounded-xl bg-slate-900 border border-white/10 text-slate-300 leading-relaxed"></div>' +
                 '<div class="grid grid-cols-2 gap-2"><button id="ib-save" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition">Simpan Billing</button>' +
                 '<button id="ib-pay" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs transition">Catat Pembayaran</button></div>';
             const prev = function () {
-                const base = Math.max(0, parseInt(document.getElementById('ib-base').value) || 0), pOn = document.getElementById('ib-ppn').checked;
-                const ppn = pOn ? base * 0.12 : 0, tot = FM_BILL.cycleTotal(base, 0, 0, pOn);
+                const base = Math.max(0, parseInt(document.getElementById('ib-base').value) || 0);
+                const tot = FM_BILL.cycleTotal(base, 0, 0);
                 document.getElementById('ib-prev').innerHTML =
-                    'Dasar ' + rp(base) + '<br>PPN 12% ' + (pOn ? rp(ppn) : '<span class="text-slate-500">tidak dihitung</span>') + ' &rarr; <b class="text-white">Total per siklus Rp ' + FM_BILL.fmt(tot) + '</b>' +
+                    'Dasar ' + rp(base) + ' &rarr; <b class="text-white">Total per siklus Rp ' + FM_BILL.fmt(tot) + '</b>' +
                     '<div id="ib-live" class="mt-2 pt-2 border-t border-white/10"></div>';
                 updateBillLive();
             };
-            document.getElementById('ib-base').oninput = prev; document.getElementById('ib-ppn').onchange = prev;
+            document.getElementById('ib-base').oninput = prev;
             document.getElementById('ib-save').onclick = function () { saveBilling(tenant); };
             document.getElementById('ib-pay').onclick = function () { recordBillingPayment(tenant); };
             prev();
@@ -2545,7 +2530,7 @@
                 base: Math.max(0, parseInt(g('ib-base').value) || 0),
                 startMs: FM_BILL.fromLocalInput(g('ib-start').value),
                 graceDays: Math.max(0, parseInt(g('ib-grace').value) || 0), installMonths: Math.max(0, parseInt(g('ib-inst').value) || 0),
-                autoFreeze: g('ib-freeze').checked, trial: !!(kind && kind.value === 'trial'), ppn: g('ib-ppn').checked
+                autoFreeze: g('ib-freeze').checked, trial: !!(kind && kind.value === 'trial')
             });
         }
 
@@ -2556,7 +2541,7 @@
             const old = getCtrl(tenant.id).billing || null;
             const sameStart = !!(old && old.startMs === startMs);
             if (old && !sameStart && !(await fmAsk('Tanggal/jam mulai berubah. Hitungan siklus diulang dari awal dan catatan pembayaran di billing ini di-reset. Lanjut?'))) return;
-            const a = FM_BILL.cycleTotal(f.base, 0, 0, f.ppn);
+            const a = FM_BILL.cycleTotal(f.base, 0, 0);
             let segs;
             if (sameStart && old.segs && old.segs.length) {
                 segs = old.segs.slice();
@@ -2566,7 +2551,7 @@
             const billing = {
                 base: f.base, modePrice: 0, disc: 0, tier: tenant.tier || 'basic', a: a, segs: segs, startMs: startMs,
                 graceDays: f.graceDays, installMonths: f.installMonths,
-                autoFreeze: f.autoFreeze, trial: !!f.trial, ppn: f.ppn !== false, paidCount: sameStart ? (old.paidCount || 0) : 0
+                autoFreeze: f.autoFreeze, trial: !!f.trial, paidCount: sameStart ? (old.paidCount || 0) : 0
             };
             db.collection('tenant_ctrl').doc(tenant.id).set({ billing: billing, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
                 .then(function () { billPanelFor = null; bnEditing = null; ctAudit(tenant.id, 'UBAH_BILLING', 'Provider mengatur billing estimasi' + (billing.trial ? ' (uji coba)' : ''), old ? String(old.a || 0) : '-', String(a)); if (!quiet) alert('Billing tersimpan. Meter mulai berjalan dari ' + FM_BILL.dateText(startMs) + '.'); refreshProviderViews(); })
@@ -2598,29 +2583,6 @@
 
         function billingSyncTier() { /* paket belum dipakai: harga tidak lagi ikut paket */ }
 
-        function renderTaxNet() {
-            const now = new Date(), first = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-01';
-            let allM = 0, allT = 0, allTax = 0, monTax = 0;
-            const rows = billTenants().map(function (tn) {
-                let out = 0, taxM = 0, taxAll = 0;
-                getTenantTxList(tn.id).forEach(function (x) {
-                    if (x.category === 'sales') return;
-                    const tax = x.tax12 || Math.round((x.amount || 0) * 12 / 112);
-                    taxAll += tax;
-                    if (txDateISO(x) >= first) { out += x.amount || 0; taxM += tax; }
-                });
-                monTax += taxM; allTax += taxAll;
-                let on = false; try { on = FM_PLANS.has('tax', 'owner', tn) || FM_PLANS.has('tax', 'manager', tn); } catch (e) {}
-                return '<tr class="border-b border-white/5"><td class="py-2.5 px-3"><b class="text-white">' + escHtml(tn.nama) + '</b><br><span class="font-mono text-[10px] text-slate-400">' + escHtml(tn.id) + '</span></td>' +
-                    '<td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-black border ' + (on ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' : 'bg-slate-500/20 text-slate-400 border-slate-400/20') + '">' + (on ? 'Aktif' : 'Mati') + '</span></td>' +
-                    '<td class="py-2.5 px-3 text-right font-mono text-slate-300">' + formatThousand(out) + '</td>' +
-                    '<td class="py-2.5 px-3 text-right font-mono font-black text-amber-300">' + formatThousand(taxM) + '</td>' +
-                    '<td class="py-2.5 px-3 text-right font-mono text-amber-200">' + formatThousand(taxAll) + '</td></tr>';
-            }).join('');
-            document.getElementById('tx-body').innerHTML = rows || '<tr><td colspan="5" class="py-6 text-center text-slate-500">Belum ada toko.</td></tr>';
-            const card = function (lab, val, cls) { return '<div class="p-3 rounded-2xl bg-slate-900 border border-white/10"><span class="text-[10px] font-black text-slate-400 uppercase block">' + lab + '</span><b class="text-sm font-mono ' + cls + '">' + val + '</b></div>'; };
-            document.getElementById('tx-summary').innerHTML = card('Pajak bulan ini (jaringan)', formatThousand(monTax), 'text-amber-300') + card('Pajak sepanjang masa', formatThousand(allTax), 'text-amber-200') + card('Toko dihitung', billTenants().length + ' toko', 'text-cyan-300');
-        }
 
         let bnEditing = null;
         function renderBillingNet() {
@@ -2637,7 +2599,7 @@
                     : '<span class="px-2 py-0.5 rounded-full text-[10px] font-black border whitespace-nowrap bg-emerald-500/20 text-emerald-300 border-emerald-400/30">Berjalan</span>');
                 return '<tr class="border-b border-white/5"><td class="py-2.5 px-3"><b class="text-white">' + escHtml(tn.nama) + '</b><br><span class="font-mono text-[10px] text-slate-400">' + escHtml(tn.id) + '</span></td>' +
                     '<td class="py-2.5 px-3">' + kind + '</td>' +
-                    '<td class="py-2.5 px-3 text-right font-mono text-slate-300">' + (a > 0 ? 'Rp ' + FM_BILL.fmt(a) : '-') + (b && b.ppn === false ? '<br><span class="text-[9px] text-slate-500">tanpa PPN</span>' : '') + '</td>' +
+                    '<td class="py-2.5 px-3 text-right font-mono text-slate-300">' + (a > 0 ? 'Rp ' + FM_BILL.fmt(a) : '-') + '</td>' +
                     '<td class="py-2.5 px-3 text-right font-mono font-black ' + (trial ? 'text-fuchsia-300' : 'text-emerald-300') + ' bn-live" data-id="' + escHtml(tn.id) + '">-</td>' +
                     '<td class="py-2.5 px-3 text-slate-300">' + (FM_BILL.ok(b) ? FM_BILL.dateText(b.startMs) : '-') + '</td>' +
                     '<td class="py-2.5 px-3 text-slate-300">' + (st.E && st.state !== 'none' ? FM_BILL.dateText(st.E) : '-') + '</td>' +
@@ -2665,7 +2627,6 @@
                 '<div><label class="font-bold text-slate-300 block mb-1">Dihitung sebagai</label><div class="flex gap-2">' +
                 '<label class="flex items-center gap-1.5 p-2 rounded-xl bg-slate-950 border border-white/15 font-bold"><input type="radio" name="be-kind" value="run" ' + (b && b.trial ? '' : 'checked') + '> Berjalan</label>' +
                 '<label class="flex items-center gap-1.5 p-2 rounded-xl bg-slate-950 border border-white/15 font-bold"><input type="radio" name="be-kind" value="trial" ' + (b && b.trial ? 'checked' : '') + '> Uji Coba</label></div></div>' +
-                '<label class="flex items-center gap-1.5 p-2 rounded-xl bg-slate-950 border border-white/15 font-bold"><input id="be-ppn" type="checkbox" ' + (!b || b.ppn !== false ? 'checked' : '') + '> PPN 12%</label>' +
                 '<button id="be-save" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">Simpan</button>' +
                 '<button id="be-cancel" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold">Batal</button>' +
                 (FM_BILL.ok(b) ? '' : '<span class="text-amber-300">Billing toko ini belum diatur: isi biaya dasar dulu lewat tombol Billing.</span>') + '</div></td>';
@@ -2677,7 +2638,7 @@
                 saveBillingFields(tn, {
                     base: b.base || 0, startMs: FM_BILL.fromLocalInput(document.getElementById('be-start').value),
                     graceDays: typeof b.graceDays === 'number' ? b.graceDays : 3, installMonths: typeof b.installMonths === 'number' ? b.installMonths : 36,
-                    autoFreeze: b.autoFreeze !== false, trial: !!(kind && kind.value === 'trial'), ppn: document.getElementById('be-ppn').checked
+                    autoFreeze: b.autoFreeze !== false, trial: !!(kind && kind.value === 'trial')
                 }, true);
             };
         }
@@ -2955,18 +2916,16 @@
                 const d = new Date(t.dateISO || t.timestamp);
                 if (isNaN(d.getTime())) return;
                 const k = `${d.getFullYear()} - Bulan ${d.getMonth() + 1}`;
-                if (!monthsMap[k]) monthsMap[k] = { count: 0, sales: 0, tax: 0 };
+                if (!monthsMap[k]) monthsMap[k] = { count: 0, sales: 0 };
                 monthsMap[k].count += 1;
                 if (t.category === 'sales') {
                     monthsMap[k].sales += t.amount;
-                } else {
-                    monthsMap[k].tax += (t.tax12 || Math.round(t.amount * 12 / 112));
                 }
             });
 
             const keys = Object.keys(monthsMap);
             if (keys.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 text-xs">Belum ada transaksi dari mitra UMKM. Tenant master tidak dihitung.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-500 text-xs">Belum ada transaksi dari mitra UMKM. Tenant master tidak dihitung.</td></tr>`;
                 return;
             }
             keys.forEach(function (k) {
@@ -2977,7 +2936,6 @@
                     <td class="py-2.5 px-3 font-bold text-white">${k}</td>
                     <td class="py-2.5 px-3 text-right text-slate-400 font-mono">${item.count} nota</td>
                     <td class="py-2.5 px-3 text-right font-black text-cyan-400 font-mono">${formatThousand(item.sales)}</td>
-                    <td class="py-2.5 px-3 text-right text-amber-400 font-mono">${formatThousand(item.tax)}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -3632,7 +3590,7 @@
             { const sv = document.getElementById('pf-save-btn'); if (sv) sv.style.display = type === 'paket_fitur' ? 'inline-block' : 'none'; }
             { const bk = document.getElementById('modal-back'); if (bk) bk.classList.toggle('hidden', !window.__twBack); }
             if (type !== 'tenant_settings' && tsStore) { tsStore.stop(); tsStore = null; }
-            ['akun_login', 'billing_net', 'tax_net', 'provider_monthly_history', 'network_monthly_history', 'leaderboard', 'provider_input_tx', 'provider_coa_mgmt', 'broadcast_modal', 'add_tenant', 'pricing', 'paket_fitur', 'rates', 'former', 'tenant_settings', 'inspect', 'tickets', 'release_notes'].forEach(k => {
+            ['akun_login', 'billing_net', 'provider_monthly_history', 'network_monthly_history', 'leaderboard', 'provider_input_tx', 'provider_coa_mgmt', 'broadcast_modal', 'add_tenant', 'pricing', 'paket_fitur', 'rates', 'former', 'tenant_settings', 'inspect', 'tickets', 'release_notes'].forEach(k => {
                 const el = document.getElementById(`popup-content-${k}`);
                 if (el) el.classList.add('hidden');
             });
@@ -3682,11 +3640,6 @@
                 document.getElementById('al-form').classList.add('hidden');
                 renderAkunLogin();
                 document.getElementById('popup-content-akun_login').classList.remove('hidden');
-            } else if (type === 'tax_net') {
-                document.getElementById('modal-title').innerText = "Pajak Jaringan";
-                document.getElementById('modal-subtitle').innerText = "Kontribusi pajak usaha tiap klien. Selalu terlihat di sini, meski fitur pajak dimatikan di toko";
-                renderTaxNet();
-                document.getElementById('popup-content-tax_net').classList.remove('hidden');
             } else if (type === 'billing_net') {
                 document.getElementById('modal-title').innerText = "Billing Jaringan (Estimasi)";
                 document.getElementById('modal-subtitle').innerText = "Estimasi biaya layanan berjalan per detik untuk semua toko";

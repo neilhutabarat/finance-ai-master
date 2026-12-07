@@ -345,14 +345,14 @@
     for (i = 6; i >= 0; i--) days.push(ymd(new Date(Date.now() - i * 86400000)));
     var out = {};
     tenants().forEach(function (tn) {
-      var a = { inc: 0, out: 0, tax: 0, trx: 0, today: 0, yest: 0, sp: [0, 0, 0, 0, 0, 0, 0] };
+      var a = { inc: 0, out: 0, trx: 0, today: 0, yest: 0, sp: [0, 0, 0, 0, 0, 0, 0] };
       txs(tn.id).forEach(function (t) {
         var d = t.dateISO || (t.timestamp ? ymd(new Date(t.timestamp)) : '') || '', sales = t.category === 'sales', amt = t.amount || 0, inMonth = !d || d >= first;
         if (d === d0) a.trx++;
         if (sales) {
           if (inMonth) a.inc += amt;
           var k = days.indexOf(d); if (k >= 0) a.sp[k] += amt;
-        } else if (inMonth) { a.out += amt; a.tax += t.tax12 || Math.round(amt * 12 / 112); }
+        } else if (inMonth) { a.out += amt; }
       });
       a.today = a.sp[6]; a.yest = a.sp[5];
       out[tn.id] = a;
@@ -387,7 +387,7 @@
   var QUERY = '';
   var OPEN_POP_ID = null;
   var SORT = { key: 'last', dir: -1 };
-  var SORTKEY = ['', 'id', 'nama', 'kota', 'trx', 'inc', 'out', 'lab', 'tax', '', 'vs', 'on', 'bill', 'due', 'last'];
+  var SORTKEY = ['', 'id', 'nama', 'kota', 'trx', 'inc', 'out', 'lab', '', 'vs', 'on', 'bill', 'due', 'last'];
   function syncSortUI() {
     [].forEach.call(document.querySelectorAll('#tw-tbw th[data-sk]'), function (th) {
       var k = th.getAttribute('data-sk'), act = k === SORT.key;
@@ -430,7 +430,7 @@
     if (Date.now() - aggAt > 4000) compute();
     var now = Date.now(), ts = tenants(), rows = [], q = ignoreFilter ? '' : QUERY.trim().toLowerCase(), fl = ignoreFilter ? 'all' : FILTER;
     ts.forEach(function (tn) {
-      var a = agg[tn.id] || { inc: 0, out: 0, tax: 0, trx: 0, today: 0, yest: 0, sp: [0, 0, 0, 0, 0, 0, 0] };
+      var a = agg[tn.id] || { inc: 0, out: 0, trx: 0, today: 0, yest: 0, sp: [0, 0, 0, 0, 0, 0, 0] };
       var on = online(tn.id).length, sus = suspended(tn.id), bc = billCell(tn.id, now), dc = dueCell(tn.id, now);
       var ps = g(function () { return presenceState(tn.id); }, on ? 'on' : 'off'), lamp = ps === 'on' ? 'g blink' : ps === 'afk' ? 'y' : 'r';
       var vs = a.yest ? Math.round((a.today - a.yest) / a.yest * 100) : null, vsT, vsC, vsN;
@@ -459,7 +459,6 @@
         case 'inc': va = ra.a.inc; vb = rb.a.inc; break;
         case 'out': va = ra.a.out; vb = rb.a.out; break;
         case 'lab': va = ra.lab; vb = rb.lab; break;
-        case 'tax': va = ra.a.tax; vb = rb.a.tax; break;
         case 'vs': va = ra.vsN; vb = rb.vsN; break;
         case 'on': va = ra.on; vb = rb.on; break;
         case 'bill': va = ra.billN; vb = rb.billN; break;
@@ -510,11 +509,11 @@
       var tn = r.tn, a = r.a, on = r.on, sus = r.sus, bc = r.bc, dc = r.dc;
       var srcBadge = src(tn.id) !== 'firestore' ? ' <span class="y" title="Data toko ini dibaca dari penyimpanan lokal, bukan server — transaksi baru kemungkinan tidak ikut terhitung. Klik nama toko untuk rincian.">⚠LOKAL</span>' : '';
       return '<tr><td class="' + r.lamp + '">●</td><td class="w" title="' + esc(tn.id) + '">' + esc(tn.id) + '</td><td class="w wrap" data-pop="' + esc(tn.id) + '" style="cursor:pointer" title="' + esc(tn.nama) + ' — klik untuk detail">' + esc(tn.nama) + (sus ? ' <span class="r">(beku)</span>' : '') + srcBadge + '</td><td class="wrap" title="' + esc(r.kota) + '">' + esc(r.kota) + '</td>' +
-        '<td class="n">' + a.trx + '</td><td class="n">' + nf(a.inc) + '</td><td class="n">' + nf(a.out) + '</td><td class="n ' + (r.lab < 0 ? 'r' : 'g') + '">' + nf(r.lab) + '</td><td class="n">' + nf(a.tax) + '</td>' +
+        '<td class="n">' + a.trx + '</td><td class="n">' + nf(a.inc) + '</td><td class="n">' + nf(a.out) + '</td><td class="n ' + (r.lab < 0 ? 'r' : 'g') + '">' + nf(r.lab) + '</td>' +
         '<td class="' + (r.vsC === 'r' ? 'y' : r.vsC === 'g' ? 'g' : 'm') + '">' + spark(a.sp) + '</td><td class="n ' + r.vsC + '">' + r.vsT + '</td><td class="n ' + (on ? 'g' : 'm') + '">' + on + '</td>' +
         '<td class="n ' + bc.c + '"><span data-live="' + esc(tn.id) + '">' + bc.v + '</span></td><td class="' + dc.c + '"><span' + (dc.live ? ' data-due="' + esc(tn.id) + '"' : '') + '>' + dc.v + '</span></td><td class="' + (on ? 'g' : 'm') + '">' + esc(r.last) + '</td></tr>';
     }).join('');
-    box.innerHTML = html || '<tr><td colspan="15" class="m" style="padding:14px">' + (QUERY ? 'Tidak ada toko yang cocok.' : 'Belum ada toko terdaftar.') + '</td></tr>';
+    box.innerHTML = html || '<tr><td colspan="14" class="m" style="padding:14px">' + (QUERY ? 'Tidak ada toko yang cocok.' : 'Belum ada toko terdaftar.') + '</td></tr>';
   }
   function closePop() {
     OPEN_POP_ID = null;
@@ -552,7 +551,6 @@
           '<div><small>PENDAPATAN</small><b>Rp ' + nf(a.inc) + '</b></div>' +
           '<div><small>PENGELUARAN</small><b>Rp ' + nf(a.out) + '</b></div>' +
           '<div><small>LABA BERSIH</small><b class="' + (r.lab < 0 ? 'r' : 'g') + '">Rp ' + nf(r.lab) + '</b></div>' +
-          '<div><small>PAJAK 12%</small><b>Rp ' + nf(a.tax) + '</b></div>' +
           '<div><small>TRX HARI INI</small><b>' + a.trx + ' <span class="' + r.vsC + ' sm">(' + r.vsT + ')</span></b></div>' +
           '<div><small>TREN 7 HARI</small><b class="' + (r.vsC === 'r' ? 'y' : r.vsC === 'g' ? 'g' : 'm') + '">' + spark(a.sp) + '</b></div>' +
         '</div>' +
@@ -592,10 +590,10 @@
     var a = $('tw-s5'), t = $('tw-s6'); if (a) a.textContent = 'Rp ' + g(function () { return FM_BILL.fmt(run); }, '0'); if (t) t.textContent = 'Rp ' + g(function () { return FM_BILL.fmt(tri); }, '0');
   }
   function renderStrip() {
-    var d = new Date(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), td = 0, inc = 0, out = 0, tax = 0;
-    Object.keys(agg).forEach(function (k) { td += agg[k].today; inc += agg[k].inc; out += agg[k].out; tax += agg[k].tax; });
+    var d = new Date(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), td = 0, inc = 0, out = 0;
+    Object.keys(agg).forEach(function (k) { td += agg[k].today; inc += agg[k].inc; out += agg[k].out; });
     var set = function (id, v) { var e = $(id); if (e) e.textContent = v; };
-    set('tw-s1', rp(td)); set('tw-s2', rp(inc)); set('tw-s3', rp(out)); set('tw-s4', rp(tax)); set('tw-s7', rp(inc / Math.max(1, d.getDate()) * dim));
+    set('tw-s1', rp(td)); set('tw-s2', rp(inc)); set('tw-s3', rp(out)); set('tw-s7', rp(inc / Math.max(1, d.getDate()) * dim));
   }
 
   /* ============ panel bawah: jam sibuk dan perhatian ============ */
@@ -684,7 +682,7 @@
     document.documentElement.setAttribute('data-tw-ck', '1');
     var root = document.createElement('div'); root.id = 'tw-root';
     var cell = function (n, lab, cls) { return '<div><small>' + lab + '</small><b id="tw-s' + n + '" class="' + (cls || '') + '">-</b></div>'; };
-    var th = ['', 'ID', 'TOKO', 'KOTA', 'TRX HARI INI', 'PENDAPATAN', 'PENGELUARAN', 'LABA', 'PAJAK 12%', 'TREN 7 HARI', 'vs KEMARIN', 'TERMINAL', 'BILLING (Rp)', 'JATUH TEMPO', 'AKTIF TERAKHIR'], num = { 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 10: 1, 11: 1, 12: 1 };
+    var th = ['', 'ID', 'TOKO', 'KOTA', 'TRX HARI INI', 'PENDAPATAN', 'PENGELUARAN', 'LABA', 'TREN 7 HARI', 'vs KEMARIN', 'TERMINAL', 'BILLING (Rp)', 'JATUH TEMPO', 'AKTIF TERAKHIR'], num = { 4: 1, 5: 1, 6: 1, 7: 1, 9: 1, 10: 1, 11: 1 };
     root.innerHTML =
       '<div id="tw-bar"><span class="pgs"><button data-pg="mon" class="on">MONITOR 1</button><button data-pg="mon2">MONITOR 2 <span id="tw-m2b" class="tw-m2b"></span></button><button data-pg="ken">KENDALI</button></span><span id="tw-df" class="g">● SIAGA 5</span><span id="tw-on"></span><span id="tw-tk" class="m"></span><span id="tw-al" class="m"></span><span class="sp"></span><span id="tw-clk" class="m"></span>' +
       '<button id="tw-snd" class="pl"></button><button id="tw-atc" class="pl"></button><button id="tw-eco" class="pl"></button><button id="tw-set" class="pl">Atur</button><button id="tw-out" class="pl bad">Keluar</button></div>' +
@@ -710,7 +708,7 @@
         return '<th' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + (sk ? ' data-sk="' + sk + '"' : '') + '>' + h + (sk ? '<span class="sk-ar">' + (SORT.key === sk ? (SORT.dir > 0 ? ' ▲' : ' ▼') : '') + '</span>' : '') + '</th>';
       }).join('') + '</tr></thead><tbody id="tw-rows"></tbody></table></div></div>' +
       '<div id="tw-mon2">' +
-        '<div id="tw-strip">' + cell(1, 'OMZET HARI INI') + cell(2, 'OMZET BULAN INI') + cell(3, 'PENGELUARAN BULAN INI') + cell(4, 'PAJAK DISUMBANG') + cell(5, 'BILLING BERJALAN', 'g') + cell(6, 'BILLING UJI COBA', 'y') + cell(7, 'PROYEKSI BULAN INI') + '</div>' +
+        '<div id="tw-strip">' + cell(1, 'OMZET HARI INI') + cell(2, 'OMZET BULAN INI') + cell(3, 'PENGELUARAN BULAN INI') + cell(5, 'BILLING BERJALAN', 'g') + cell(6, 'BILLING UJI COBA', 'y') + cell(7, 'PROYEKSI BULAN INI') + '</div>' +
         '<div id="tw-m2mid">' +
           '<div class="bx"><h4>TOP TOKO (OMZET BULAN INI)</h4><div id="tw-top"></div><h4 style="margin-top:8px">KESEHATAN TAGIHAN</h4><div id="tw-bstat"></div></div>' +
           '<div class="bx"><h4>JAM SIBUK</h4><div id="tw-jam"></div><h4 style="margin-top:10px">PERHATIAN</h4><div id="tw-attn"></div></div>' +
@@ -830,7 +828,7 @@
     '.tw-lv-r{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#f8fafc;border:1px solid #f1f5f9;border-radius:9px;cursor:pointer}.tw-lv-r:hover{border-color:#93c5fd;background:#eff6ff}',
     '.tw-lv-m{flex:1;min-width:0}.tw-lv-n{font-weight:700;font-size:12px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.tw-lv-s{display:flex;flex-direction:column;align-items:flex-end;flex:none;font-size:11px;line-height:1.2}',
-    '#tw-strip{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;overflow:visible;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}#tw-strip>div{min-width:0;padding:10px 12px;background:#ffffff!important;border:1px solid #e2e8f0!important;border-radius:14px!important;box-shadow:0 2px 8px -4px rgba(15,23,42,.06)!important}#tw-strip small{display:block;color:#64748b!important;font-size:10px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}#tw-strip b{display:block;color:#0f172a!important;font-family:"JetBrains Mono",Consolas,monospace;font-size:clamp(11px,1.15vw,16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tw-strip b.g{color:#059669!important}#tw-strip b.y{color:#d97706!important}',
+    '#tw-strip{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;overflow:visible;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}#tw-strip>div{min-width:0;padding:10px 12px;background:#ffffff!important;border:1px solid #e2e8f0!important;border-radius:14px!important;box-shadow:0 2px 8px -4px rgba(15,23,42,.06)!important}#tw-strip small{display:block;color:#64748b!important;font-size:10px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}#tw-strip b{display:block;color:#0f172a!important;font-family:"JetBrains Mono",Consolas,monospace;font-size:clamp(11px,1.15vw,16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tw-strip b.g{color:#059669!important}#tw-strip b.y{color:#d97706!important}',
     '#tw-ctrl{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;background:#ffffff!important;border:1px solid #e2e8f0!important;border-radius:14px!important;box-shadow:0 2px 8px -4px rgba(15,23,42,.05)!important}#tw-ctrl .sp{flex:1}#tw-ctrl .tw-cl{font-size:11px;font-weight:700;color:#64748b;margin-right:2px}',
     '#tw-ctrl .tw-sb{all:unset;cursor:pointer;padding:4px 10px;border-radius:8px;font:700 11px/1.2 inherit;color:#475569!important;background:#f8fafc!important;border:1px solid #e2e8f0!important;transition:all .12s ease;white-space:nowrap}#tw-ctrl .tw-sb:hover{background:#f1f5f9!important;color:#0f172a!important}#tw-ctrl .tw-sb.on{background:#eff6ff!important;color:#2563eb!important;border-color:#93c5fd!important}',
     '#tw-ctrl #tw-q{width:190px;min-width:120px;border-radius:9px;background:#f8fafc!important;border:1px solid #cbd5e1!important;color:#0f172a!important;font:11.5px/1.3 inherit;padding:4px 10px;outline:none}#tw-ctrl #tw-q:focus{border-color:#2563eb!important;background:#ffffff!important}',
@@ -863,7 +861,7 @@
     '.tw-pop-ft{display:flex;align-items:center;gap:8px;padding-top:4px;border-top:1px solid #f1f5f9}.tw-pop-ft .sp{flex:1}',
     '.tw-pop-ft .pl{all:unset;cursor:pointer;padding:6px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;font:700 12px/1.2 inherit;color:#334155}.tw-pop-ft .pl:hover{background:#f1f5f9}',
     '.tw-pop-pri{all:unset;cursor:pointer;padding:7px 14px;border-radius:9px;background:#2563eb;color:#ffffff;font:700 12px/1.2 inherit;box-shadow:0 3px 10px rgba(37,99,235,.28)}.tw-pop-pri:hover{background:#1d4ed8}',
-    '#tw-tbw th:nth-child(1){width:1.2%}#tw-tbw th:nth-child(2){width:7.2%}#tw-tbw th:nth-child(3){width:11.5%}#tw-tbw th:nth-child(4){width:10%}#tw-tbw th:nth-child(5){width:4.8%}#tw-tbw th:nth-child(6){width:7%}#tw-tbw th:nth-child(7){width:7%}#tw-tbw th:nth-child(8){width:6.6%}#tw-tbw th:nth-child(9){width:6%}#tw-tbw th:nth-child(10){width:6.6%}#tw-tbw th:nth-child(11){width:5.2%}#tw-tbw th:nth-child(12){width:4.6%}#tw-tbw th:nth-child(13){width:7.8%}#tw-tbw th:nth-child(14){width:8.1%}#tw-tbw th:nth-child(15){width:5.5%}',
+    '#tw-tbw th:nth-child(1){width:1.2%}#tw-tbw th:nth-child(2){width:7.2%}#tw-tbw th:nth-child(3){width:14.5%}#tw-tbw th:nth-child(4){width:10%}#tw-tbw th:nth-child(5){width:4.8%}#tw-tbw th:nth-child(6){width:7%}#tw-tbw th:nth-child(7){width:7%}#tw-tbw th:nth-child(8){width:6.6%}#tw-tbw th:nth-child(9){width:9.6%}#tw-tbw th:nth-child(10){width:5.2%}#tw-tbw th:nth-child(11){width:4.6%}#tw-tbw th:nth-child(12){width:7.8%}#tw-tbw th:nth-child(13){width:8.1%}#tw-tbw th:nth-child(14){width:5.5%}',
     '#tw-bot{flex:1 1 0;min-height:90px;display:grid;grid-template-columns:1.5fr 1fr 1.1fr;gap:12px}.bx{min-height:0;min-width:0;display:flex;flex-direction:column;background:#ffffff!important;border:1px solid #e2e8f0!important;border-radius:16px!important;box-shadow:0 4px 14px -6px rgba(15,23,42,.06)!important;padding:10px 14px}.bx h4{margin:0 0 6px;font-weight:700;color:#475569!important;font-size:10.5px;letter-spacing:.08em}',
     '#tw-log{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;font-family:"JetBrains Mono",Consolas,monospace;font-size:11.5px}.ln{display:flex;gap:10px;word-break:break-word;flex:none}.ln .t{color:#64748b!important;flex:none}.ln.sale .m{color:#059669!important}.ln.up .m{color:#059669!important}.ln.cost .m{color:#475569!important}.ln.down .m{color:#d97706!important}.ln.alarm .m{color:#dc2626!important}.ln.sys .m{color:#0f172a!important}',
     '.caret{font-style:normal;color:#059669}',

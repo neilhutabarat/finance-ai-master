@@ -69,8 +69,8 @@
   function build(D) {
     var biz = function (t) { try { return (window.FM_BIZ && FM_BIZ.ofTx && FM_BIZ.ofTx(t)) || ''; } catch (e) { return ''; } };
     var tx = D.tx.slice().sort(function (a, b) { return String(a.dateISO || '').localeCompare(String(b.dateISO || '')); });
-    var S = [{ name: 'Transaksi', rows: [['Tanggal', 'Jam', 'Kode akun', 'Nama akun', 'Kategori', 'Usaha', 'Keterangan', 'Jumlah barang', 'Satuan', 'Harga satuan', 'Diskon', 'Promo', 'Jumlah (Rp)', 'Pajak', 'Cara bayar', 'Petugas']].concat(tx.map(function (t) {
-      return [t.dateISO || '', t.time || '', t.accountCode || '', t.accountName || '', t.category || '', biz(t), t.desc || '', Number(t.qty) || '', t.unitName || '', Number(t.unitPrice) || '', Number(t.discount) || '', t.promo || '', Number(t.amount) || 0, Number(t.tax12) || '', t.pay || '', t.staff || ''];
+    var S = [{ name: 'Transaksi', rows: [['Tanggal', 'Jam', 'Kode akun', 'Nama akun', 'Kategori', 'Usaha', 'Keterangan', 'Jumlah barang', 'Satuan', 'Harga satuan', 'Diskon', 'Promo', 'Jumlah (Rp)', 'Cara bayar', 'Petugas']].concat(tx.map(function (t) {
+      return [t.dateISO || '', t.time || '', t.accountCode || '', t.accountName || '', t.category || '', biz(t), t.desc || '', Number(t.qty) || '', t.unitName || '', Number(t.unitPrice) || '', Number(t.discount) || '', t.promo || '', Number(t.amount) || 0, t.pay || '', t.staff || ''];
     })) }];
     if (D.prods.length) S.push({ name: 'Produk & Stok', rows: [['Kode', 'Nama', 'Induk', 'Satuan', 'Harga pokok', 'Harga jual', 'Stok', 'Barcode', 'Nilai stok (stok x HPP)']].concat(D.prods.map(function (p) {
       return [p.code || '', p.name || '', p.group || '', p.unit || '', Number(p.hpp) || 0, Number(p.sellPrice) || 0, Number(p.stock) || 0, p.barcode || '', (Number(p.stock) || 0) * (Number(p.hpp) || 0)]; })) });
