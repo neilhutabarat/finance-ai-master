@@ -351,7 +351,7 @@
     start(); bpCb = typeof onPick === 'function' ? onPick : null; bpAdd = false; bpQ = '';
     if (!bpOv) {
       bpOv = document.createElement('div'); bpOv.id = 'fm-buyer-picker';
-      bpOv.style.cssText = 'display:none;position:fixed;inset:0;z-index:2147482700;background:rgba(15,23,42,.5);align-items:center;justify-content:center;padding:14px;' + S;
+      bpOv.style.cssText = 'display:none;position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.5);align-items:center;justify-content:center;padding:14px;' + S;
       bpOv.addEventListener('click', function (e) {
         if (e.target === bpOv) { bpOv.style.display = 'none'; return; }
         var b = e.target.closest('[data-bp]'); if (!b) return;
