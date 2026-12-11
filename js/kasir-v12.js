@@ -749,7 +749,8 @@
     if (old) old.remove();
 
     var hutangOn = false;
-    try { hutangOn = !!(window.FM_PIU && FM_PIU.createFromSale); } catch (e) {}
+    try { hutangOn = !!(window.FM_PIU && FM_PIU.createFromSale); if (window.FM_PIU && FM_PIU.start) FM_PIU.start(); } catch (e) {}
+    var hasBuyerPicker = !!(window.FM_PIU && FM_PIU.openBuyerPicker);
     var initPm = ((document.getElementById('pay-method') || {}).value) || 'tunai';
     var modal = document.createElement('div');
     modal.id = 'v12-pay-modal';
@@ -765,7 +766,7 @@
           '<span id="v12-m-net" class="text-2xl font-black text-slate-900 font-mono">' + fmtRp(rawTotal) + '</span>' +
         '</div>' +
         '<div class="v12-pay-grid2">' +
-          '<div><label>Pelanggan / Catatan (Opsional)</label><input type="text" id="v12-m-cust" placeholder="Pelanggan Umum"></div>' +
+          '<div><label>Buyer / Pelanggan' + (hasBuyerPicker ? ' <button type="button" id="v12-m-pick-buyer" style="margin-left:6px;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-size:10px;font-weight:800;cursor:pointer">📋 Pilih Buyer</button>' : '') + '</label><input type="text" id="v12-m-cust" placeholder="' + (hasBuyerPicker ? 'Klik Pilih Buyer atau ketik...' : 'Pelanggan Umum') + '"></div>' +
           '<div><label>Potongan / Diskon Struk (Rp / %)</label><input type="text" id="v12-m-disc" placeholder="0 atau 10%"></div>' +
         '</div>' +
         '<div>' +
@@ -822,6 +823,18 @@
       '</div>';
 
     document.body.appendChild(modal);
+
+    var pickBuyerBtn = document.getElementById('v12-m-pick-buyer');
+    var custInp = document.getElementById('v12-m-cust');
+    function openBuyerBox() {
+      if (window.FM_PIU && FM_PIU.openBuyerPicker) {
+        FM_PIU.openBuyerPicker(function (name) {
+          if (custInp) { custInp.value = name || ''; custInp.focus(); }
+        });
+      }
+    }
+    if (pickBuyerBtn) pickBuyerBtn.onclick = openBuyerBox;
+    if (custInp && hasBuyerPicker) custInp.addEventListener('click', function () { if (!custInp.value.trim()) openBuyerBox(); });
 
     var curPm = initPm === 'hutang' ? 'tunai' : initPm;
     var curTop = 14;

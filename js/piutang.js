@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   var rows = [], unsub = null, started = false, note = '', ov = null;
-  var tab = 'piutang', flt = 'berjalan', form = null, payF = null, detail = null, pform = null;
+  var tab = 'piutang', flt = 'berjalan', form = null, payF = null, detail = null, pform = null, partyDetail = null;
+  var bpOv = null, bpAdd = false, bpQ = '', bpCb = null;
   function role() { return window.FM_PLANS ? FM_PLANS.pageRole() : 'manager'; }
   function canEdit() { return role() === 'kasir' || role() === 'manager'; }
   function canUtang() { return role() !== 'kasir'; }
@@ -123,8 +124,9 @@
     if (form) { ov.innerHTML = shell(h + formHtml()); return; }
     if (payF) { ov.innerHTML = shell(h + payHtml()); return; }
     if (detail) { ov.innerHTML = shell(h + detailHtml()); return; }
+    if (partyDetail) { ov.innerHTML = shell(h + partyDetailHtml()); return; }
     if (pform) { ov.innerHTML = shell(h + partyFormHtml()); return; }
-    var tabs = [['piutang', 'Piutang (pelanggan)']].concat(canUtang() ? [['utang', 'Utang (pemasok)']] : []).concat([['pihak', canUtang() ? 'Pelanggan & Pemasok' : 'Pelanggan']]);
+    var tabs = [['piutang', 'Piutang (buyer)']].concat(canUtang() ? [['utang', 'Utang (pemasok)']] : []).concat([['pihak', canUtang() ? 'Daftar Buyer & Pemasok' : 'Daftar Buyer']]);
     var pi = entries('piutang'), ut = entries('utang');
     var sumP = pi.reduce(function (a, e) { return a + sisa(e); }, 0), sumU = ut.reduce(function (a, e) { return a + sisa(e); }, 0);
     var od = pi.filter(overdue).length + (canUtang() ? ut.filter(overdue).length : 0);
@@ -153,17 +155,40 @@
     });
     return h + '</tbody></table></div>';
   }
+  function buyerStats(p) {
+    var k = p.role === 'pelanggan' ? 'piutang' : 'utang';
+    var invs = entries(k).filter(function (e) { return e.partyId === p.id; });
+    var totalHutang = invs.reduce(function (a, e) { return a + (e.total || 0); }, 0);
+    var totalBayar = invs.reduce(function (a, e) { return a + (e.paid || 0); }, 0);
+    var owe = invs.reduce(function (a, e) { return a + sisa(e); }, 0);
+    var blnIni = 0, thnIni = 0;
+    try {
+      if (p.role === 'pelanggan' && typeof txList !== 'undefined' && Array.isArray(txList)) {
+        var now = new Date(), ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'), y = String(now.getFullYear());
+        var nmL = String(p.name || '').trim().toLowerCase();
+        txList.forEach(function (t) {
+          if (t && t.category === 'sales' && String(t.customerName || '').trim().toLowerCase() === nmL) {
+            var amt = Number(t.amount) || 0, diso = String(t.dateISO || '');
+            if (diso.slice(0, 7) === ym) blnIni += amt;
+            if (diso.slice(0, 4) === y) thnIni += amt;
+          }
+        });
+      }
+    } catch (x) {}
+    return { invs: invs, totalHutang: totalHutang, totalBayar: totalBayar, owe: owe, blnIni: blnIni, thnIni: thnIni };
+  }
   function pihakHtml(ed) {
-    var h = '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">' + (ed ? '<button data-a="pnew" data-id="pelanggan" style="' + btn + green + '">+ Pelanggan</button>' + (canUtang() ? '<button data-a="pnew" data-id="pemasok" style="' + btn + '">+ Pemasok</button>' : '') : '') + '</div>';
+    var h = '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">' + (ed ? '<button data-a="pnew" data-id="pelanggan" style="' + btn + green + '">+ Tambah Buyer</button>' + (canUtang() ? '<button data-a="pnew" data-id="pemasok" style="' + btn + '">+ Pemasok</button>' : '') : '') + '</div>';
     var list = parties('pelanggan').concat(canUtang() ? parties('pemasok') : []);
-    if (!list.length) return h + '<p style="font-size:13px;opacity:.75;padding:18px 0;text-align:center">Belum ada data. Nama juga otomatis tersimpan saat kamu mencatat piutang atau utang.</p>';
-    h += '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:520px"><tbody>';
+    if (!list.length) return h + '<p style="font-size:13px;opacity:.75;padding:18px 0;text-align:center">Belum ada data buyer. Klik <b>+ Tambah Buyer</b> untuk mengisi daftar buyer.</p>';
+    h += '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:560px"><tbody>';
     list.forEach(function (p) {
-      var k = p.role === 'pelanggan' ? 'piutang' : 'utang', owe = entries(k).filter(function (e) { return e.partyId === p.id; }).reduce(function (a, e) { return a + sisa(e); }, 0);
-      h += '<tr style="border-top:1px solid rgba(255,255,255,.08)"><td style="padding:8px 6px"><b>' + esc(p.name) + '</b> <span style="opacity:.6;font-size:11px">' + p.role + '</span><br><span style="opacity:.6;font-size:11px">' + esc(p.phone || '') + (p.note ? ' · ' + esc(p.note) : '') + '</span></td>' +
-        '<td style="text-align:right;font-weight:800;color:' + (owe ? '#fbbf24' : 'inherit') + '">' + (owe ? 'Sisa ' + rp(owe) : '—') + '</td><td style="text-align:right;white-space:nowrap">' +
+      var st = buyerStats(p), k = p.role === 'pelanggan' ? 'piutang' : 'utang', owe = st.owe;
+      h += '<tr style="border-top:1px solid rgba(148,163,184,.25)"><td style="padding:8px 6px"><b>' + esc(p.name) + '</b> <span style="opacity:.6;font-size:11px">' + (p.role === 'pelanggan' ? 'Buyer' : 'Pemasok') + '</span><br><span style="opacity:.65;font-size:11px">' + esc(p.phone || '') + (p.note ? ' · ' + esc(p.note) : '') + (st.thnIni > 0 ? ' · Belanja thn ini: ' + rp(st.thnIni) : '') + '</span></td>' +
+        '<td style="text-align:right;font-weight:800;color:' + (owe ? '#d97706' : '#16a34a') + '">' + (owe ? 'Sisa ' + rp(owe) : (st.totalHutang > 0 ? 'Lunas' : '—')) + '</td><td style="text-align:right;white-space:nowrap">' +
+        '<button data-a="pdet" data-id="' + esc(p.id) + '" style="' + btn + ';padding:5px 10px' + green + '">Daftar Piutang</button> ' +
         (owe && p.phone ? '<button data-a="wa" data-id="' + esc(p.id) + '" style="' + btn + ';padding:5px 10px">' + (k === 'piutang' ? 'Tagih WA' : 'Hubungi WA') + '</button> ' : '') +
-        (ed ? '<button data-a="pedit" data-id="' + esc(p.id) + '" style="' + btn + ';padding:5px 10px">Ubah</button>' : '') + (canDel() && !owe ? ' <button data-a="pdel" data-id="' + esc(p.id) + '" style="' + btn + ';padding:5px 10px;color:#fb7185">Hapus</button>' : '') + '</td></tr>';
+        (ed ? '<button data-a="pedit" data-id="' + esc(p.id) + '" style="' + btn + ';padding:5px 10px">Ubah</button>' : '') + (canDel() && !owe ? ' <button data-a="pdel" data-id="' + esc(p.id) + '" style="' + btn + ';padding:5px 10px;color:#e11d48">Hapus</button>' : '') + '</td></tr>';
     });
     return h + '</tbody></table></div>';
   }
@@ -192,6 +217,49 @@
     h += (e.payments || []).length ? '<div style="margin-top:10px">' + e.payments.map(function (p) { return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px"><span>' + new Date(p.ms).toLocaleString('id-ID') + ' · ' + esc(p.pay) + ' · ' + esc(p.by || '') + '</span><b>' + rp(p.amount) + '</b></div>'; }).join('') + '</div>' : '<p style="opacity:.7;font-size:12.5px;margin-top:10px">Belum ada pembayaran.</p>';
     return h + '<div style="display:flex;gap:8px;margin-top:14px"><button data-a="cancel" style="' + btn + '">Kembali</button>' + (canDel() && !(e.payments || []).length ? '<button data-a="edel" data-id="' + esc(e.id) + '" style="' + btn + ';color:#fb7185">Hapus catatan</button>' : '') + '</div>';
   }
+  function partyDetailHtml() {
+    var p = partyDetail, st = buyerStats(p), ed = canEdit(), invs = st.invs.slice().sort(function (a, b) { return (b.createdMs || 0) - (a.createdMs || 0); });
+    var pays = [];
+    invs.forEach(function (e) {
+      (e.payments || []).forEach(function (pm) {
+        pays.push({ ms: pm.ms, amount: pm.amount, pay: pm.pay, by: pm.by, desc: e.desc || dmy(e.dateISO) });
+      });
+    });
+    pays.sort(function (a, b) { return (b.ms || 0) - (a.ms || 0); });
+    var h = '<div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<div><div style="font-weight:800;font-size:15px">Kartu Piutang · ' + esc(p.name) + '</div>' +
+      '<div style="font-size:12px;opacity:.7">' + esc(p.phone || 'Tanpa No. WA') + (p.note ? ' · ' + esc(p.note) : '') + '</div></div>' +
+      '<button data-a="cancel" style="' + btn + '">← Kembali ke Daftar</button></div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0">' +
+      '<div style="padding:10px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0"><div style="font-size:10.5px;opacity:.7">Total Beli Hutang</div><div style="font-weight:800;font-size:13.5px">' + rp(st.totalHutang) + '</div></div>' +
+      '<div style="padding:10px;border-radius:14px;background:#ecfdf5;border:1px solid #a7f3d0"><div style="font-size:10.5px;color:#065f46">Total Pembayaran</div><div style="font-weight:800;font-size:13.5px;color:#047857">' + rp(st.totalBayar) + '</div></div>' +
+      '<div style="padding:10px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a"><div style="font-size:10.5px;color:#92400e">Sisa Hutang Buyer</div><div style="font-weight:800;font-size:13.5px;color:#b45309">' + rp(st.owe) + '</div></div>' +
+      '<div style="padding:10px;border-radius:14px;background:#eef2ff;border:1px solid #c7d2fe"><div style="font-size:10.5px;color:#3730a3">Transaksi Bln / Thn Ini</div><div style="font-weight:800;font-size:12.5px;color:#312e81">' + rp(st.blnIni) + ' / ' + rp(st.thnIni) + '</div></div></div>';
+    h += '<div style="font-weight:800;font-size:13px;margin:12px 0 6px">1. Transaksi Beli Secara Hutang (' + invs.length + ')</div>';
+    if (!invs.length) h += '<p style="font-size:12.5px;opacity:.7;margin:6px 0 12px">Belum ada transaksi hutang.</p>';
+    else {
+      h += '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:560px"><thead><tr style="text-align:left;opacity:.7"><th style="padding:6px">Tanggal</th><th>Keterangan</th><th style="text-align:right">Total</th><th style="text-align:right">Terbayar</th><th style="text-align:right">Sisa</th><th>Tempo</th><th></th></tr></thead><tbody>';
+      invs.forEach(function (e) {
+        h += '<tr style="border-top:1px solid #e2e8f0"><td style="padding:7px 6px">' + dmy(e.dateISO) + '</td><td>' + esc(e.desc || '-') + '</td>' +
+          '<td style="text-align:right">' + rp(e.total) + '</td><td style="text-align:right">' + rp(e.paid) + '</td>' +
+          '<td style="text-align:right;font-weight:800">' + (e.status === 'lunas' ? '<span style="color:#16a34a">Lunas</span>' : rp(sisa(e))) + '</td>' +
+          '<td>' + dmy(e.dueISO) + '</td><td style="text-align:right;white-space:nowrap">' +
+          (ed && e.status !== 'lunas' ? '<button data-a="pay" data-id="' + esc(e.id) + '" style="' + btn + ';padding:4px 9px' + green + '">Terima Bayar</button> ' : '') +
+          '<button data-a="det" data-id="' + esc(e.id) + '" style="' + btn + ';padding:4px 9px">Detail</button></td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    h += '<div style="font-weight:800;font-size:13px;margin:14px 0 6px">2. Riwayat Pembayaran Buyer (' + pays.length + ')</div>';
+    if (!pays.length) h += '<p style="font-size:12.5px;opacity:.7;margin:6px 0">Belum ada pembayaran tercatat.</p>';
+    else {
+      h += '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:500px"><thead><tr style="text-align:left;opacity:.7"><th style="padding:6px">Waktu Bayar</th><th>Untuk Nota</th><th>Metode</th><th>Petugas</th><th style="text-align:right">Nominal</th></tr></thead><tbody>';
+      pays.forEach(function (pm) {
+        h += '<tr style="border-top:1px solid #e2e8f0"><td style="padding:7px 6px">' + new Date(pm.ms).toLocaleString('id-ID') + '</td><td>' + esc(pm.desc) + '</td><td>' + esc(pm.pay || '-') + '</td><td>' + esc(pm.by || '-') + '</td><td style="text-align:right;font-weight:800;color:#047857">' + rp(pm.amount) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
+    return h;
+  }
   function partyFormHtml() {
     var p = pform;
     return '<div style="margin-top:14px;font-weight:800">' + (p.isNew ? 'Tambah ' : 'Ubah ') + p.role + '</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px">' +
@@ -207,12 +275,13 @@
   }
   async function act(a, id) {
     var e = id ? rows.filter(function (x) { return x.id === id; })[0] : null;
-    if (a === 'tab') { tab = id; render(); }
+    if (a === 'tab') { tab = id; partyDetail = null; render(); }
     else if (a === 'flt') { flt = id; render(); }
-    else if (a === 'cancel') { form = payF = detail = pform = null; render(); }
+    else if (a === 'cancel') { form = payF = detail = pform = partyDetail = null; render(); }
     else if (a === 'new') { form = { kind: id }; render(); }
     else if (a === 'pay' && e) { payF = e; render(); }
     else if (a === 'det' && e) { detail = e; render(); }
+    else if (a === 'pdet' && e) { partyDetail = e; render(); }
     else if (a === 'pnew') { pform = { isNew: true, role: id, name: '' }; render(); }
     else if (a === 'pedit' && e) { pform = Object.assign({ isNew: false }, e); render(); }
     else if (a === 'pdel' && e) { if (await fmAsk('Hapus ' + e.name + ' dari daftar?')) del(e.id); }
@@ -245,14 +314,76 @@
       var ee = payF; if (addPayment(ee, amt, g('pp-pay'))) { payF = null; render(); }
     }
   }
-  function open() { ensure(); start(); form = payF = detail = pform = null; if (tab === 'utang' && !canUtang()) tab = 'piutang'; ov.style.display = 'flex'; render(); }
+  function open() { ensure(); start(); form = payF = detail = pform = partyDetail = null; if (tab === 'utang' && !canUtang()) tab = 'piutang'; ov.style.display = 'flex'; render(); }
+  function renderBuyerPicker() {
+    if (!bpOv) return;
+    var list = parties('pelanggan'), q = String(bpQ || '').trim().toLowerCase();
+    var filtered = list.filter(function (p) { return !q || String(p.name || '').toLowerCase().indexOf(q) >= 0 || String(p.phone || '').toLowerCase().indexOf(q) >= 0; });
+    var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<div><div style="font-weight:800;font-size:16px">Pilih Buyer / Pelanggan</div><div style="font-size:11.5px;opacity:.65">Pilih dari daftar buyer tersimpan atau tambah baru</div></div>' +
+      '<div style="display:flex;gap:6px"><button type="button" data-bp="toggleAdd" style="' + btn + green + '">' + (bpAdd ? 'Kembali' : '+ Tambah Buyer') + '</button><button type="button" data-bp="close" style="' + btn + '">Tutup</button></div></div>';
+    if (bpAdd) {
+      h += '<div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">' +
+        field('bp-name', 'Nama Buyer *', '', 'placeholder="mis. Toko Berkah"') +
+        field('bp-phone', 'No. WhatsApp (opsional)', '', 'inputmode="tel" placeholder="0812..."') +
+        '<div style="grid-column:1/-1">' + field('bp-note', 'Catatan (opsional)', '', 'placeholder="mis. Alamat / langganan"') + '</div></div>' +
+        '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-bp="saveNew" style="' + btn + green + '">Simpan &amp; Pilih Buyer</button><button type="button" data-bp="toggleAdd" style="' + btn + '">Batal</button></div>';
+    } else {
+      h += '<div style="margin-top:10px"><input id="bp-search" value="' + esc(bpQ) + '" placeholder="Cari nama buyer atau no. WA..." style="' + inp + '"></div>';
+      h += '<div style="margin-top:10px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:6px">';
+      h += '<button type="button" data-bp="pick" data-id="" style="text-align:left;padding:10px 12px;border-radius:12px;border:1px dashed #94a3b8;background:#f8fafc;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><span><b>Pelanggan Umum</b> <span style="font-size:11px;opacity:.7">(pembeli sekali datang, tidak disimpan ke daftar)</span></span><span style="font-size:11px;font-weight:700;color:#475569">Pilih</span></button>';
+      if (!filtered.length) h += '<p style="text-align:center;font-size:12.5px;opacity:.7;padding:14px 0">Belum ada buyer cocok. Klik <b>+ Tambah Buyer</b> di kanan atas.</p>';
+      filtered.forEach(function (p) {
+        var st = buyerStats(p);
+        h += '<button type="button" data-bp="pick" data-id="' + esc(p.id) + '" style="text-align:left;padding:10px 12px;border-radius:12px;border:1px solid #e2e8f0;background:#ffffff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+          '<div style="min-width:0"><div style="font-weight:800;font-size:13px;color:#0f172a">' + esc(p.name) + '</div><div style="font-size:11px;color:#64748b">' + esc(p.phone || 'Tanpa WA') + (p.note ? ' · ' + esc(p.note) : '') + (st.thnIni > 0 ? ' · Belanja thn ini ' + rp(st.thnIni) : '') + '</div></div>' +
+          '<div style="text-align:right;white-space:nowrap">' + (st.owe > 0 ? '<span style="font-size:11px;font-weight:800;color:#b45309;background:#fef3c7;padding:3px 8px;border-radius:999px">Sisa ' + rp(st.owe) + '</span>' : '<span style="font-size:11px;font-weight:700;color:#2563eb">Pilih →</span>') + '</div></button>';
+      });
+      h += '</div>';
+    }
+    var useDarkBase = document.documentElement.getAttribute('data-fm-native') === 'dark';
+    var inv = useDarkBase ? 'filter:invert(1) hue-rotate(180deg);' : '';
+    bpOv.innerHTML = '<div style="width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#ffffff;color:#0f172a;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.35);padding:18px;' + inv + '">' + h + '</div>';
+    var sEl = document.getElementById('bp-search');
+    if (sEl) { sEl.oninput = function () { bpQ = sEl.value; renderBuyerPicker(); var s2 = document.getElementById('bp-search'); if (s2) { s2.focus(); s2.setSelectionRange(bpQ.length, bpQ.length); } }; }
+  }
+  function openBuyerPicker(onPick) {
+    start(); bpCb = typeof onPick === 'function' ? onPick : null; bpAdd = false; bpQ = '';
+    if (!bpOv) {
+      bpOv = document.createElement('div'); bpOv.id = 'fm-buyer-picker';
+      bpOv.style.cssText = 'display:none;position:fixed;inset:0;z-index:2147482700;background:rgba(15,23,42,.5);align-items:center;justify-content:center;padding:14px;' + S;
+      bpOv.addEventListener('click', function (e) {
+        if (e.target === bpOv) { bpOv.style.display = 'none'; return; }
+        var b = e.target.closest('[data-bp]'); if (!b) return;
+        var actBp = b.getAttribute('data-bp');
+        if (actBp === 'close') { bpOv.style.display = 'none'; }
+        else if (actBp === 'toggleAdd') { bpAdd = !bpAdd; renderBuyerPicker(); }
+        else if (actBp === 'pick') {
+          var bid = b.getAttribute('data-id');
+          var pt = bid ? parties('pelanggan').filter(function (x) { return x.id === bid; })[0] : null;
+          bpOv.style.display = 'none';
+          if (bpCb) bpCb(pt ? pt.name : '', pt || null);
+        } else if (actBp === 'saveNew') {
+          var nm = g('bp-name').trim(); if (!nm) return alert('Nama buyer wajib diisi.');
+          var ptNew = ensureParty('pelanggan', nm, g('bp-phone').trim());
+          var nt = g('bp-note').trim();
+          if (nt) { ptNew.note = nt; save(ptNew); }
+          bpOv.style.display = 'none';
+          if (bpCb) bpCb(ptNew.name, ptNew);
+        }
+      });
+      document.body.appendChild(bpOv);
+    }
+    bpOv.style.display = 'flex';
+    renderBuyerPicker();
+  }
   function createFromSale(o) {
     start();
     var pt = ensureParty('pelanggan', o.customer);
     var ent = { id: 'pe_' + Date.now(), t: 'e', tenantId: tid(), kind: 'piutang', partyId: pt.id, partyName: pt.name, desc: 'Penjualan hutang Kasir · TOP ' + o.top + ' hari', total: o.total, paid: 0, dueISO: o.dueISO, dateISO: iso(), status: 'berjalan', accCode: '', payments: [], createdMs: Date.now(), by: who(), fromKasir: true, saleTxIds: o.saleTxIds || [], top: o.top };
     return save(ent);
   }
-  window.FM_PIU = { createFromSale: createFromSale, open: open, mount: function () {}, start: start, all: function () { start(); return rows.slice(); },
+  window.FM_PIU = { createFromSale: createFromSale, open: open, openBuyerPicker: openBuyerPicker, buyers: function () { start(); return parties('pelanggan'); }, mount: function () {}, start: start, all: function () { start(); return rows.slice(); },
     totals: function (biz) { start(); var a = 0, b = 0, ok = function (e) { if (!biz) return true; try { return FM_BIZ.canon(e.biz) === biz; } catch (x) { return true; } }; entries('piutang').filter(ok).forEach(function (e) { a += sisa(e); }); entries('utang').filter(ok).forEach(function (e) { b += sisa(e); }); return { piutang: a, utang: b, ready: rows.length > 0 || started }; } };
   function floatBtn() {
     start();
