@@ -109,16 +109,18 @@
         if (d.isBlocked) return d;
         d.fails = (d.fails || 0) + 1;
         var t = Date.now(); d._event = null;
-        if ((d.tier || 0) === 0 && d.fails >= 3) { d.tier = 1; d.fails = 0; d.lockUntil = t + 5 * 60 * 1000; d._event = 'lock5'; }
-        else if (d.tier === 1 && d.fails >= 5) { d.tier = 2; d.fails = 0; d.lockUntil = t + 10 * 60 * 1000; d._event = 'lock10'; }
-        else if (d.tier === 2 && d.fails >= 10) { d.isBlocked = true; d.lockUntil = 0; d._event = 'blocked'; }
+        if (d.fails >= 10) { d.tier = 3; d.isBlocked = true; d.lockUntil = 0; d._event = 'blocked'; }
+        else if (d.fails === 9) { d.tier = 3; d.lockUntil = t + 15 * 60 * 1000; d._event = 'lock15'; }
+        else if (d.fails === 8) { d.tier = 2; d.lockUntil = t + 10 * 60 * 1000; d._event = 'lock10'; }
+        else if (d.fails === 5) { d.tier = 1; d.lockUntil = t + 5 * 60 * 1000; d._event = 'lock5'; }
         tx.set(ref, { fails: d.fails, tier: d.tier, lockUntil: d.lockUntil, isBlocked: d.isBlocked, updatedAt: t }, { merge: true });
         return d;
       });
     }).then(function (d) {
       var nama = secKey(tid, role, slot);
-      if (d._event === 'lock5') auditSec(tid, 'KEAMANAN_PIN_TERKUNCI', 'Akun ' + nama + ' salah PIN 3x, terkunci 5 menit');
-      else if (d._event === 'lock10') auditSec(tid, 'KEAMANAN_PIN_TERKUNCI', 'Akun ' + nama + ' salah PIN lagi, terkunci 10 menit');
+      if (d._event === 'lock5') auditSec(tid, 'KEAMANAN_PIN_TERKUNCI', 'Akun ' + nama + ' salah PIN 5x, terkunci 5 menit');
+      else if (d._event === 'lock10') auditSec(tid, 'KEAMANAN_PIN_TERKUNCI', 'Akun ' + nama + ' salah PIN 8x, terkunci 10 menit');
+      else if (d._event === 'lock15') auditSec(tid, 'KEAMANAN_PIN_TERKUNCI', 'Akun ' + nama + ' salah PIN 9x, terkunci 15 menit');
       else if (d._event === 'blocked') auditSec(tid, 'KEAMANAN_PIN_DIBLOKIR', 'Akun ' + nama + ' diblokir otomatis setelah 10x salah PIN berturut-turut');
       return d;
     }).catch(function () { return Object.assign({}, BLANK_SEC, { fails: 1 }); });

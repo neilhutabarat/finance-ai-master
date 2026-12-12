@@ -401,8 +401,7 @@
                     const mins = Math.round((state.lockUntil - Date.now()) / 60000);
                     alert(`Kesalahan sandi! Akses Anda dikunci sementara selama ${mins} menit.`);
                 } else {
-                    const max = state.tier === 0 ? 3 : (state.tier === 1 ? 5 : 10);
-                    alert(`Password / PIN Salah! (${state.fails}/${max} percobaan).`);
+                    alert(`Password / PIN Salah! (${state.fails}/10 percobaan).`);
                 }
                 checkLockoutStatus();
             });

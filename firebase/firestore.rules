@@ -229,8 +229,8 @@ service cloud.firestore {
     function secFieldsOk() {
       return request.resource.data.keys().hasOnly(['fails', 'tier', 'lockUntil', 'isBlocked', 'updatedAt'])
         && request.resource.size() < 2000
-        && request.resource.data.get('tier', 0) is int && request.resource.data.get('tier', 0) <= 2
-        && request.resource.data.get('lockUntil', 0) <= request.time.toMillis() + 660000;
+        && request.resource.data.get('tier', 0) is int && request.resource.data.get('tier', 0) <= 3
+        && request.resource.data.get('lockUntil', 0) <= request.time.toMillis() + 960000;
     }
     function secOnlyUp() {
       return request.resource.data.get('tier', 0) >= resource.data.get('tier', 0)
