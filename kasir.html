@@ -379,8 +379,9 @@
                     </div>
 
                     <div>
-                        <div class="flex justify-between items-center mb-1">
+                        <div class="flex justify-between items-center mb-1 gap-2 flex-wrap">
                             <label class="text-xs font-black text-slate-700">Pilih Akun Mutasi / Produk Toko</label>
+                            <button type="button" onclick="fmPilihNonStok()" class="text-[10px] font-black text-amber-800 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300 transition active:scale-95">🍳 Order Non-Stok (Opak / Pesan Dulu)</button>
                         </div>
                         <select id="tx-account" onchange="updateCategoryBadge()" class="w-full glass-input rounded-2xl p-3 text-xs font-bold outline-none cursor-pointer">
                             <option value="">-- Memuat Akun COA & Produk --</option>
@@ -701,7 +702,7 @@
     <script src="js/mutasi-share.js?v=proto"></script>
     <script src="js/struk-pdf.js?v=proto"></script>
     <script src="js/gaji.js?v=1120"></script>
-    <script src="js/piutang.js?v=1213"></script>
+    <script src="js/piutang.js?v=1400"></script>
     <script src="js/promo.js?v=1120"></script>
     <script src="js/bantuan.js?v=1119"></script>
     <script src="js/absensi.js?v=1120"></script>
@@ -881,13 +882,14 @@
                 const prodGroup = document.createElement('optgroup');
                 prodGroup.label = "PRODUK TOKO  (stok berkurang otomatis)";
                 products.forEach(p => {
-                    if (p.stock > 0) {
+                    if (p.stock > 0 || p.nonStok) {
                         const opt = document.createElement('option');
                         opt.value = p.code;
-                        opt.innerText = `📦 [${p.code}] ${p.name} (Stok: ${p.stock}) - Rp ${formatThousandSeparator(p.sellPrice)}`;
+                        opt.innerText = p.nonStok ? `🍳 [${p.code}] ${p.name} (Non-Stok / Pesan) - Rp ${formatThousandSeparator(p.sellPrice)}` : `📦 [${p.code}] ${p.name} (Stok: ${p.stock}) - Rp ${formatThousandSeparator(p.sellPrice)}`;
                         opt.dataset.category = "sales";
                         opt.dataset.name = p.name;
                         opt.dataset.isProduct = "true";
+                        opt.dataset.nonStok = p.nonStok ? "true" : "";
                         opt.dataset.price = p.sellPrice;
                         opt.dataset.hpp = p.hpp;
                         prodGroup.appendChild(opt);
@@ -1002,6 +1004,22 @@
             applyQtyToForm();
         }
 
+        function fmPilihNonStok() {
+            const select = document.getElementById('tx-account');
+            if (!select) return;
+            const cur = select.options[select.selectedIndex];
+            if (!(cur && cur.value && cur.dataset.isProduct !== 'true' && cur.dataset.category === 'sales')) {
+                const salesOpt = Array.from(select.options).find(o => o.value && o.dataset.isProduct !== 'true' && o.dataset.category === 'sales');
+                if (!salesOpt) return alert('Belum ada akun Pemasukan (COA) di toko ini. Tambahkan akun pemasukan dulu di Kelola Akun (COA).');
+                select.value = salesOpt.value;
+            }
+            updateCategoryBadge();
+            const descEl = document.getElementById('tx-desc');
+            if (descEl) descEl.placeholder = 'Misal: Opak 50 bal (Order Non-Stok / Pesan Dulu)';
+            const p2 = document.getElementById('tx-price2');
+            if (p2) p2.focus();
+        }
+
         function updateCategoryBadge(preserveQty) {
             const select = document.getElementById('tx-account');
             const opt = select.options[select.selectedIndex];
@@ -1063,14 +1081,15 @@
             const formattedDateFull = new Date(dateVal + 'T00:00:00').toLocaleDateString('id-ID');
             const isOutcome = (opt.dataset.category === 'cogs' || opt.dataset.category === 'expense');
             const isProd = (opt.dataset.isProduct === "true");
+            const isNonStokProd = (opt.dataset.nonStok === "true");
             let qty = 1, unitPrice = 0, unitName = '', per = 1, dcRes = { disc: 0, name: '' }, discManual = '';
             if (isProd) {
                 qty = parseInt(document.getElementById('tx-qty').value) || 0;
                 const un = curUnit(opt) || { name: 'pcs', per: 1, price: Number(opt.dataset.price) || 0 };
                 unitPrice = un.price; unitName = un.name; per = un.per;
-                const avail = Math.floor(availableStock(opt.value, editId) / per);
+                const avail = isNonStokProd ? 999999 : Math.floor(availableStock(opt.value, editId) / per);
                 if (qty < 1) return alert("Jumlah minimal 1!");
-                if (qty > avail) return alert(`Stok tidak cukup. Tersedia ${avail} ${unitName}.`);
+                if (!isNonStokProd && qty > avail) return alert(`Stok tidak cukup. Tersedia ${avail} ${unitName}.`);
                 const prodObj = STORE.getProducts().find(x => x.code === opt.value);
                 discManual = (document.getElementById('tx-disc') || {}).value || '';
                 dcRes = prodObj ? fmDisc(prodObj, un, qty, discManual) : { gross: unitPrice * qty, disc: 0, net: unitPrice * qty, name: '' };
@@ -1087,6 +1106,7 @@
                         accountName: opt.dataset.name,
                         category: opt.dataset.category,
                         isProduct: isProd,
+                        nonStok: isNonStokProd,
                         qty: qty, unitName: unitName, per: per, discount: dcRes.disc, promo: dcRes.name, discManual: discManual,
                         unitPrice: unitPrice,
                         amount: amount,
@@ -1106,6 +1126,7 @@
                     accountName: opt.dataset.name,
                     category: opt.dataset.category,
                     isProduct: isProd,
+                    nonStok: isNonStokProd,
                     qty: qty, unitName: unitName, per: per, discount: dcRes.disc, promo: dcRes.name, discManual: discManual,
                     unitPrice: unitPrice,
                     amount: amount,
@@ -1270,8 +1291,9 @@
 
             // pastikan stok masih cukup (kasir lain mungkin sudah menjual)
             for (const d of draftList) {
-                if (!d.isProduct) continue;
+                if (!d.isProduct || d.nonStok) continue;
                 const p = STORE.getProducts().find(x => x.code === d.accountCode);
+                if (p && p.nonStok) continue;
                 const have = p ? p.stock : 0;
                 if (have < (d.qty || 1) * (d.per || 1)) return alert(`Stok ${d.accountName} tidak cukup (tersisa ${have}). Ubah jumlah di draft terlebih dahulu.`);
             }
@@ -1288,7 +1310,10 @@
 
             // 1. Kurangi stok produk (tersimpan di server, aman bila beberapa kasir menjual bersamaan)
             draftList.forEach(d => {
-                if (d.isProduct) STORE.decrementStock(d.accountCode, (d.qty || 1) * (d.per || 1));
+                if (d.isProduct && !d.nonStok) {
+                    const pr = STORE.getProducts().find(x => x.code === d.accountCode);
+                    if (!pr || !pr.nonStok) STORE.decrementStock(d.accountCode, (d.qty || 1) * (d.per || 1));
+                }
             });
 
             // 2. Simpan Transaksi Sah

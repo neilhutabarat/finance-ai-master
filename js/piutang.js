@@ -126,7 +126,7 @@
     if (detail) { ov.innerHTML = shell(h + detailHtml()); return; }
     if (partyDetail) { ov.innerHTML = shell(h + partyDetailHtml()); return; }
     if (pform) { ov.innerHTML = shell(h + partyFormHtml()); return; }
-    var tabs = [['piutang', 'Piutang (buyer)']].concat(canUtang() ? [['utang', 'Utang (pemasok)']] : []).concat([['pihak', canUtang() ? 'Daftar Buyer & Pemasok' : 'Daftar Buyer']]);
+    var tabs = [['piutang', 'Piutang (buyer)']].concat(canUtang() ? [['utang', 'Utang (pemasok)']] : []).concat([['pihak', canUtang() ? 'Daftar Buyer & Pemasok' : 'Daftar Buyer'], ['rekap', 'Rekap Belanja']]);
     var pi = entries('piutang'), ut = entries('utang');
     var sumP = pi.reduce(function (a, e) { return a + sisa(e); }, 0), sumU = ut.reduce(function (a, e) { return a + sisa(e); }, 0);
     var od = pi.filter(overdue).length + (canUtang() ? ut.filter(overdue).length : 0);
@@ -135,7 +135,7 @@
       (canUtang() ? '<div style="padding:10px;border-radius:14px;background:rgba(251,113,133,.12)"><div style="font-size:10.5px;opacity:.7">Utang belum dibayar</div><div style="font-weight:800;font-size:14px">' + rp(sumU) + '</div></div>' : '') +
       '<div style="padding:10px;border-radius:14px;background:rgba(255,255,255,.07)"><div style="font-size:10.5px;opacity:.7">Lewat jatuh tempo</div><div style="font-weight:800;font-size:14px;color:' + (od ? '#fbbf24' : 'inherit') + '">' + od + ' catatan</div></div></div>';
     h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + tabs.map(function (t) { return '<button data-a="tab" data-id="' + t[0] + '" style="' + btn + (tab === t[0] ? green : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    if (tab === 'pihak') h += pihakHtml(ed); else h += listHtml(tab, ed);
+    if (tab === 'pihak') h += pihakHtml(ed); else if (tab === 'rekap') h += rekapHtml(); else h += listHtml(tab, ed);
     ov.innerHTML = shell(h);
   }
   function listHtml(kind, ed) {
@@ -176,6 +176,29 @@
       }
     } catch (x) {}
     return { invs: invs, totalHutang: totalHutang, totalBayar: totalBayar, owe: owe, blnIni: blnIni, thnIni: thnIni };
+  }
+  function rekapRows() {
+    return parties('pelanggan').map(function (p) {
+      var st = buyerStats(p);
+      return { p: p, st: st, thn: Math.max(st.thnIni, st.totalHutang), bln: st.blnIni };
+    }).sort(function (a, b) { return b.thn - a.thn || b.bln - a.bln; });
+  }
+  function rekapHtml() {
+    var list = rekapRows();
+    var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+      '<div style="font-size:12px;opacity:.75">Ringkasan total belanja buyer bulan &amp; tahun ini (tunai + hutang) untuk acuan bonus / THR.</div>' +
+      (list.length ? '<button data-a="rcopy" style="' + btn + '">Salin Ringkasan</button>' : '') + '</div>';
+    if (!list.length) return h + '<p style="font-size:13px;opacity:.75;padding:18px 0;text-align:center">Belum ada buyer tersimpan di Daftar Buyer.</p>';
+    h += '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:560px"><thead><tr style="text-align:left;opacity:.7"><th style="padding:7px 6px">#</th><th>Buyer</th><th style="text-align:right">Bulan Ini</th><th style="text-align:right">Tahun Ini</th><th style="text-align:right">Sisa Hutang</th><th></th></tr></thead><tbody>';
+    list.forEach(function (r, idx) {
+      h += '<tr style="border-top:1px solid rgba(148,163,184,.25)"><td style="padding:8px 6px;font-weight:800">#' + (idx + 1) + '</td>' +
+        '<td><b>' + esc(r.p.name) + '</b><br><span style="opacity:.65;font-size:11px">' + esc(r.p.phone || '-') + '</span></td>' +
+        '<td style="text-align:right;font-weight:700">' + rp(r.bln) + '</td>' +
+        '<td style="text-align:right;font-weight:800;color:#2563eb">' + rp(r.thn) + '</td>' +
+        '<td style="text-align:right;font-weight:700;color:' + (r.st.owe ? '#d97706' : '#16a34a') + '">' + (r.st.owe ? rp(r.st.owe) : 'Lunas') + '</td>' +
+        '<td style="text-align:right"><button data-a="pdet" data-id="' + esc(r.p.id) + '" style="' + btn + ';padding:4px 9px">Kartu</button></td></tr>';
+    });
+    return h + '</tbody></table></div>';
   }
   function pihakHtml(ed) {
     var h = '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">' + (ed ? '<button data-a="pnew" data-id="pelanggan" style="' + btn + green + '">+ Tambah Buyer</button>' + (canUtang() ? '<button data-a="pnew" data-id="pemasok" style="' + btn + '">+ Pemasok</button>' : '') : '') + '</div>';
@@ -282,6 +305,11 @@
     else if (a === 'pay' && e) { payF = e; render(); }
     else if (a === 'det' && e) { detail = e; render(); }
     else if (a === 'pdet' && e) { partyDetail = e; render(); }
+    else if (a === 'rcopy') {
+      var lines = ['Rekap Belanja Buyer (' + new Date().getFullYear() + '):'];
+      rekapRows().forEach(function (r, i) { lines.push((i + 1) + '. ' + r.p.name + ' — Bln Ini: ' + rp(r.bln) + ' | Thn Ini: ' + rp(r.thn) + ' | Sisa Hutang: ' + rp(r.st.owe)); });
+      try { navigator.clipboard.writeText(lines.join('\n')); alert('Ringkasan belanja buyer disalin ke clipboard.'); } catch (x) { alert(lines.join('\n')); }
+    }
     else if (a === 'pnew') { pform = { isNew: true, role: id, name: '' }; render(); }
     else if (a === 'pedit' && e) { pform = Object.assign({ isNew: false }, e); render(); }
     else if (a === 'pdel' && e) { if (await fmAsk('Hapus ' + e.name + ' dari daftar?')) del(e.id); }

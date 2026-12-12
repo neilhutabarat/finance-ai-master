@@ -2,10 +2,17 @@
    menu Pengaturan (tema, warna, logo usaha, versi, catatan rilis). Dipakai Tower, kasir, manager, owner.
    Preferensi tersimpan di perangkat ini, terpisah per toko dan per peran. */
 (function () {
-  var APP_VERSION = '1.3';
-  var BETA = 'v1.3';
+  var APP_VERSION = '1.4';
+  var BETA = 'v1.4';
   /* Catatan rilis ringkas per versi utama (v1.0, v1.1, v1.2, dst). Terbaru di atas. */
   var RELEASE_NOTES = [
+    ['v1.4', '12 Des 2026', [
+      '[Baru] Kotak Pilih Buyer ala COA + Tambah Buyer langsung saat konfirmasi pembayaran di Kasir',
+      '[Baru] Kartu Piutang per Buyer (daftar beli hutang, riwayat pembayaran, dan sisa hutang) serta Rekap Belanja Bulanan/Tahunan untuk acuan bonus/THR',
+      '[Baru] Tombol Order Non-Stok (Pesan Dulu / Made-to-Order seperti Opak) langsung di Kasir tanpa memotong stok gudang',
+      '[Keamanan] Skema kunci salah PIN baru: 5x (5 mnt), 8x (10 mnt), 9x (15 mnt), 10x (blokir permanen dibuka di Control Tower)',
+      '[Perbaikan] Dukungan akun toko baru dengan COA kosong ([]) tanpa error dan perbaikan Rules Firestore'
+    ]],
     ['v1.3', '24 Nov 2026', [
       '[Baru] Tombol Upgrade untuk melihat isi paket Plus dan Pro, mencoba gratis 24 jam, atau berlangganan bulanan / tahunan',
       '[Baru] Tampilan baru yang lebih bersih, dengan warna khusus untuk toko paket Pro',
