@@ -496,7 +496,7 @@
     <script src="js/backup.js?v=proto"></script>
     <script src="js/laporan-bulanan.js?v=1120"></script>
     <script src="js/dash-usaha.js?v=1120"></script>
-    <script src="js/stok.js?v=proto"></script>
+    <script src="js/stok.js?v=1402"></script>
     <script src="js/coa-drag.js?v=proto"></script>
     <script>
         (function () { function go() { if (window.FM_MUTASI) FM_MUTASI.mount({ tx: function () { return (typeof fmV === 'function') ? fmV(txList) : txList; } }); if (window.FM_GAJI) FM_GAJI.mount({ addTx: function (tx) { txList.unshift(tx); persistData(); if (typeof db !== 'undefined' && db) { db.collection(tenantFirestoreCol).add(Object.assign({}, tx, { timestamp: firebase.firestore.FieldValue.serverTimestamp() })).catch(console.error); } renderAllReports(); } }); }

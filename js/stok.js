@@ -102,7 +102,8 @@
       return '<div class="sk-gh"><span>' + esc(gLabel(g)) + gb + '</span>' + (sw ? '<span>' + sw.replace(/^<span>|<\/span>$/g, '') + bz + '</span>' : (bz ? '<span>' + bz + '</span>' : '<span>' + items.length + ' jenis</span>')) + '</div>' + items.map(function (p) {
         return '<div class="sk-row"><div class="nm">' + esc(vLabel(p)) + ' <span class="cd">' + esc(p.code) + (p.units && p.units.length ? ' · ' + p.units.map(function (u) { return esc(u.name) + '×' + u.per; }).join(', ') : '') + (p.barcode ? ' · ▮' : '') + '</span></div><div class="cd" style="white-space:nowrap;text-align:right">' + (p.hpp ? 'Modal Rp ' + fmt(p.hpp) + '/' + esc(unit(p)) : 'modal belum diisi') + (withDel && canSell() ? ' · ' + (p.sellPrice ? 'Jual Rp ' + fmt(p.sellPrice) : '<b style="color:#b45309">harga jual belum diisi</b>') : ' · nilai Rp ' + fmt(p.hpp * p.stock)) + '</div><div class="sk-st' + (!p.nonStok && low(p) ? ' low' : '') + '">' + (p.nonStok ? 'Non-Stok' : p.stock + ' ' + esc(unit(p))) + '</div>' +
           (withDel || !canCl() ? '' : '<div style="width:96px" title="Sisa stok hasil hitung fisik (diisi manager tiap minggu)"><input data-end="' + esc(p.code) + '" type="number" min="0" step="1" inputmode="numeric" placeholder="sisa" value="' + (typeof p.endStock === 'number' ? p.endStock : '') + '" style="padding:6px 8px"></div>') +
-          (withDel && canSell() ? '<label title="Jual barang ini di kasir" style="display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;white-space:nowrap"><input type="checkbox" data-fs="' + esc(p.code) + '"' + (p.forSale ? ' checked' : '') + ' style="width:auto">Jual</label><div style="width:130px" title="Harga jual per satuan di kasir"><input data-pr="' + esc(p.code) + '" type="text" inputmode="numeric" autocomplete="off" placeholder="harga jual" value="' + (p.sellPrice ? fmt(p.sellPrice) : '') + '" style="padding:6px 8px"></div>' : '') +
+          (withDel ? '<div style="width:120px" title="Harga modal / beli per satuan (Rp)"><input data-hpp="' + esc(p.code) + '" type="text" inputmode="numeric" autocomplete="off" placeholder="harga modal" value="' + (p.hpp ? fmt(p.hpp) : '') + '" style="padding:6px 8px"></div>' : '') +
+          (withDel && canSell() ? '<label title="Jual barang ini di kasir" style="display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;white-space:nowrap"><input type="checkbox" data-fs="' + esc(p.code) + '"' + (p.forSale ? ' checked' : '') + ' style="width:auto">Jual</label><div style="width:120px" title="Harga jual per satuan di kasir"><input data-pr="' + esc(p.code) + '" type="text" inputmode="numeric" autocomplete="off" placeholder="harga jual" value="' + (p.sellPrice ? fmt(p.sellPrice) : '') + '" style="padding:6px 8px"></div>' : '') +
           (withDel ? '<button type="button" class="sk-mini" data-edit="' + esc(p.code) + '">Ubah</button><button type="button" class="sk-mini" data-copy="' + esc(p.code) + '">Salin</button><button type="button" class="sk-del" data-del="' + esc(p.code) + '">Hapus</button>' : '') + '</div>';
       }).join('');
     }).join('');
@@ -127,11 +128,11 @@
     if (!items.some(function (p) { return p.code === selC; })) selC = items[0] ? items[0].code : '';
     var cur = items.filter(function (p) { return p.code === selC; })[0];
     box.innerHTML =
-      '<div class="sk-tabs" style="padding:0 0 10px"><button type="button" class="sk-chip' + (mode === 'tambah' ? ' on' : '') + '" data-mode="tambah">Tambah stok</button><button type="button" class="sk-chip' + (mode === 'koreksi' ? ' on' : '') + '" data-mode="koreksi">Koreksi jumlah stok</button></div>' +
+      '<div class="sk-tabs" style="padding:0 0 10px"><button type="button" class="sk-chip' + (mode === 'tambah' ? ' on' : '') + '" data-mode="tambah">Tambah stok</button><button type="button" class="sk-chip' + (mode === 'koreksi' ? ' on' : '') + '" data-mode="koreksi">Koreksi stok &amp; modal</button></div>' +
       '<div class="sk-grid"><div><label>Induk</label><select id="sk-g">' + gs.map(function (g) { return '<option value="' + esc(g) + '"' + (g === selG ? ' selected' : '') + '>' + esc(gLabel(g)) + '</option>'; }).join('') + '</select></div>' +
       '<div><label>Jenis</label><select id="sk-c">' + items.map(function (p) { return '<option value="' + esc(p.code) + '"' + (p.code === selC ? ' selected' : '') + '>' + esc(vLabel(p)) + ' (stok ' + p.stock + ' ' + esc(unit(p)) + ')</option>'; }).join('') + '</select></div>' +
-      '<div><label>' + (mode === 'tambah' ? 'Jumlah masuk' : 'Jumlah stok yang benar') + (cur ? ' (' + esc(unit(cur)) + ')' : '') + '</label><input id="sk-q" type="number" min="' + (mode === 'tambah' ? 1 : 0) + '" step="1" inputmode="numeric" placeholder="0"></div>' +
-      '<div><label>Harga beli per satuan (Rp)</label><input id="sk-h" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (cur && cur.hpp ? fmt(cur.hpp) : '') + '"></div>' +
+      '<div><label>' + (mode === 'tambah' ? 'Jumlah masuk' : 'Jumlah stok yang benar') + (cur ? ' (' + esc(unit(cur)) + ')' : '') + '</label><input id="sk-q" type="number" min="' + (mode === 'tambah' ? 1 : 0) + '" step="1" inputmode="numeric" placeholder="0" value="' + (mode === 'koreksi' && cur ? cur.stock : '') + '"></div>' +
+      '<div><label>Harga modal / beli per satuan (Rp)</label><input id="sk-h" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (cur && cur.hpp ? fmt(cur.hpp) : '') + '"></div>' +
       '<div><label>Keterangan (opsional)</label><input id="sk-n" placeholder="mis. nota supplier" value="' + esc(note) + '"></div></div>' +
       '<div style="margin-bottom:6px"><button type="button" class="sk-go" id="sk-go">' + (mode === 'tambah' ? 'Tambah Stok' : 'Simpan Koreksi') + '</button></div>' +
       (canCl() ? '<div style="margin-top:10px;font-size:12px;font-weight:800;color:#475569">Stok saat ini dan <span style="color:#2f55d4">sisa stok mingguan</span> (isi kolom "sisa", otomatis tersimpan)</div>' : '<div style="margin-top:10px;font-size:12px;font-weight:800;color:#475569">Stok saat ini</div>') + listHtml(false) + '<div style="margin:12px 0 4px"><button type="button" class="sk-go" id="sk-tocl" style="background:#0f766e">Lanjut ke Closing Mingguan</button></div>';
@@ -151,16 +152,23 @@
     var p = prods().filter(function (x) { return x.code === selC; })[0];
     var inp = document.getElementById('sk-q');
     if (!p) { msg('Pilih jenis stoknya dulu.', true); return; }
-    var n = Math.floor(Number(inp.value));
-    if (inp.value === '' || !isFinite(n)) { msg('Isi jumlahnya dulu.', true); inp.focus(); return; }
-    var before = p.stock, after, job;
-    if (mode === 'tambah') { if (n < 1) { msg('Jumlah masuk minimal 1.', true); return; } after = before + n; var hb = rawNum((document.getElementById('sk-h') || {}).value); job = (hb && hb !== (p.hpp || 0)) ? STORE.saveProduct({ code: p.code, name: p.name, sellPrice: p.sellPrice, hpp: hb, stock: after, barcode: p.barcode, minStock: p.minStock, group: p.group, variant: p.variant, unit: p.unit }) : STORE.incrementStock(p.code, n); }
-    else { if (n < 0) { msg('Jumlah stok tidak boleh minus.', true); return; } after = n; job = STORE.saveProduct({ code: p.code, name: p.name, sellPrice: p.sellPrice, hpp: p.hpp, stock: n, barcode: p.barcode, minStock: p.minStock, group: p.group, variant: p.variant, unit: p.unit }); }
+    var n = inp.value === '' && mode === 'koreksi' ? p.stock : Math.floor(Number(inp.value));
+    if ((inp.value === '' && mode === 'tambah') || !isFinite(n)) { msg('Isi jumlahnya dulu.', true); inp.focus(); return; }
+    var before = p.stock, hppBefore = p.hpp || 0, hb = rawNum((document.getElementById('sk-h') || {}).value), after, job;
+    if (mode === 'tambah') {
+      if (n < 1) { msg('Jumlah masuk minimal 1.', true); return; }
+      after = before + n;
+      job = (hb !== hppBefore) ? upd(p, { stock: after, hpp: hb }) : STORE.incrementStock(p.code, n);
+    } else {
+      if (n < 0) { msg('Jumlah stok tidak boleh minus.', true); return; }
+      after = n;
+      job = upd(p, { stock: after, hpp: hb });
+    }
     Promise.resolve(job).then(function (ok) {
       if (ok === false) { msg('Gagal menyimpan stok. Periksa koneksi lalu coba lagi.', true); return; }
-      var ket = note.trim();
-      audit(mode === 'tambah' ? 'STOK_MASUK' : 'KOREKSI_STOK', (mode === 'tambah' ? 'Stok masuk ' : 'Koreksi stok ') + '[' + p.code + '] ' + p.name + (ket ? ' (' + ket + ')' : ''), 'Stok ' + before, 'Stok ' + after);
-      renderMasuk(); msg((mode === 'tambah' ? 'Tersimpan: ' : 'Dikoreksi: ') + p.name + ' ' + before + ' → ' + after + ' ' + unit(p));
+      var ket = note.trim(), modalNote = (hb !== hppBefore) ? ' · modal Rp ' + fmt(hppBefore) + ' → Rp ' + fmt(hb) : '';
+      audit(mode === 'tambah' ? 'STOK_MASUK' : 'KOREKSI_STOK', (mode === 'tambah' ? 'Stok masuk ' : 'Koreksi stok ') + '[' + p.code + '] ' + p.name + (ket ? ' (' + ket + ')' : '') + modalNote, 'Stok ' + before, 'Stok ' + after);
+      renderMasuk(); msg((mode === 'tambah' ? 'Tersimpan: ' : 'Dikoreksi: ') + p.name + ' ' + before + ' → ' + after + ' ' + unit(p) + modalNote);
       refreshOthers();
     }).catch(function () { msg('Gagal menyimpan stok.', true); });
   }
@@ -195,6 +203,10 @@
     });
     [].forEach.call(box.querySelectorAll('[data-biz]'), function (s) { s.onchange = function () { setBiz(s.getAttribute('data-biz'), s.value); }; });
     [].forEach.call(box.querySelectorAll('[data-sw]'), function (b) { b.onclick = function () { toggleSell(b.getAttribute('data-sw')); }; });
+    [].forEach.call(box.querySelectorAll('[data-hpp]'), function (inp) {
+      inp.oninput = function () { var n = rawNum(inp.value); inp.value = n ? fmt(n) : ''; };
+      inp.onchange = function () { var p = prods().filter(function (x) { return x.code === inp.getAttribute('data-hpp'); })[0]; if (!p) return; var nv = rawNum(inp.value); Promise.resolve(upd(p, { hpp: nv })).then(function () { audit('HARGA_MODAL_STOK', 'Harga modal [' + p.code + '] ' + p.name, 'Rp ' + fmt(p.hpp), 'Rp ' + fmt(nv)); msg('Harga modal ' + vLabel(p) + ' tersimpan (transaksi lama tidak berubah).'); renderJenis(); refreshOthers(); }); };
+    });
     [].forEach.call(box.querySelectorAll('[data-pr]'), function (inp) {
       inp.oninput = function () { var n = rawNum(inp.value); inp.value = n ? fmt(n) : ''; };
       inp.onchange = function () { var p = prods().filter(function (x) { return x.code === inp.getAttribute('data-pr'); })[0]; if (!p) return; Promise.resolve(upd(p, { sellPrice: rawNum(inp.value) })).then(function () { audit('HARGA_JUAL_STOK', 'Harga jual [' + p.code + '] ' + p.name, 'Rp ' + fmt(p.sellPrice), 'Rp ' + fmt(rawNum(inp.value))); msg('Harga jual ' + vLabel(p) + ' tersimpan.'); renderJenis(); refreshOthers(); }); };
