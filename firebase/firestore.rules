@@ -20,7 +20,7 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function acc() { return get(/databases/$(database)/documents/tenant_access/$(request.auth.uid)).data; }
     function hasAcc() { return signedIn() && exists(/databases/$(database)/documents/tenant_access/$(request.auth.uid)); }
-    function mine(t) { return signedIn() && acc().tenant == t; }
+    function mine(t) { return sameT(t); }
     // sama seperti mine(), tapi tidak peka huruf besar/kecil (kunci dokumen sebagian ditulis huruf kecil / besar)
     function sameT(t) { return hasAcc() && string(acc().tenant).lower() == string(t).lower(); }
     function writer(t) { return mine(t) && acc().role in ['staff', 'manager', 'owner']; }
