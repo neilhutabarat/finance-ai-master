@@ -33,8 +33,8 @@
     return a || 0;
   }
   function ok(b) { return !!(b && b.startMs && segs(b).length); }
-  /* nilai meter (Rp, boleh desimal) pada waktu t */
-  function meter(b, t) {
+  /* nilai meter kotor sebelum dikurangi pembayaran siklus ini */
+  function rawMeter(b, t) {
     if (!ok(b) || t < b.startMs) return 0;
     var c = cycle(b.startMs, t), s = segs(b), len = c.E - c.S, sum = 0;
     for (var i = 0; i < s.length; i++) {
@@ -43,6 +43,19 @@
       if (to > from) sum += s[i].a * (to - from) / len;
     }
     return sum;
+  }
+  function cyclePaid(b, t) {
+    if (!ok(b) || t < b.startMs || !Array.isArray(b.payments)) return 0;
+    var c = cycle(b.startMs, t), tot = 0;
+    for (var i = 0; i < b.payments.length; i++) {
+      var p = b.payments[i]; if (!p) continue;
+      if (p.cycle === c.k || (p.cycle == null && p.ms >= c.S && p.ms < c.E)) tot += Number(p.amount) || 0;
+    }
+    return tot;
+  }
+  /* nilai meter bersih (Rp, boleh desimal) pada waktu t: otomatis berkurang sesuai pembayaran yang masuk di siklus ini */
+  function meter(b, t) {
+    return Math.max(0, rawMeter(b, t) - cyclePaid(b, t));
   }
   /* status pembayaran. paidCount dipisah dari meter: hanya diubah saat Tower menekan "Catat Pembayaran". */
   function status(b, t) {
@@ -81,7 +94,7 @@
   /* total per siklus dari komponen */
   function cycleTotal(base, modePrice, disc) { return Math.round(((Number(base) || 0) + Math.max(0, (Number(modePrice) || 0) - (Number(disc) || 0))) * 100) / 100; }
 
-  window.FM_BILL = { meter: meter, status: status, cycle: cycle, dueAt: dueAt, curA: curA, ok: ok, freezeNow: freezeNow, color: color, fmt: fmt, fmt0: fmt0, dateText: dateText,
+  window.FM_BILL = { meter: meter, rawMeter: rawMeter, cyclePaid: cyclePaid, status: status, cycle: cycle, dueAt: dueAt, curA: curA, ok: ok, freezeNow: freezeNow, color: color, fmt: fmt, fmt0: fmt0, dateText: dateText,
     toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, cycleTotal: cycleTotal, PPN: PPN, DAY: DAY };
 
   /* ===== kartu di halaman klien (owner & manager) ===== */

@@ -91,7 +91,7 @@
             { label: 'Pesan', icon: 'send', run: "openModal('broadcast_modal')" }
         ];
     </script>
-    <script src="js/billing.js?v=proto"></script>
+    <script src="js/billing.js?v=1401"></script>
     <script src="js/dialog.js?v=1140"></script>
     <script src="js/theme.js?v=13n4"></script>
     <script src="js/langit.js?v=1121" defer></script>
@@ -2452,7 +2452,7 @@
             const box = document.getElementById('inspect-bill-card'); if (!box) return;
             if (tenant.isSinglePage || tenant.deletedByTower) { box.classList.add('hidden'); box.innerHTML = ''; billPanelFor = null; return; }
             const b = getCtrl(tenant.id).billing || null;
-            const sig = tenant.id + '|' + (b ? (b.segs ? b.segs.length : 0) + '|' + (b.paidCount || 0) + '|' + b.startMs + '|' + (b.a || 0) + '|' + (b.trial ? 't' : 'r') + '' : 'none');
+            const sig = tenant.id + '|' + (b ? (b.segs ? b.segs.length : 0) + '|' + (b.paidCount || 0) + '|' + (b.payments ? b.payments.length : 0) + '|' + b.startMs + '|' + (b.a || 0) + '|' + (b.trial ? 't' : 'r') + '' : 'none');
             if (billPanelFor === sig) return; // jangan menimpa isian yang sedang diketik
             billPanelFor = sig;
             box.classList.remove('hidden');
@@ -2472,7 +2472,8 @@
                 '</div>' +
                 '<div id="ib-prev" class="p-3 rounded-xl bg-slate-900 border border-white/10 text-slate-300 leading-relaxed"></div>' +
                 '<div class="grid grid-cols-2 gap-2"><button id="ib-save" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition">Simpan Billing</button>' +
-                '<button id="ib-pay" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs transition">Catat Pembayaran</button></div>';
+                '<button id="ib-pay" class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs transition">Catat Pembayaran</button></div>' +
+                '<div id="ib-pay-hist" class="p-3 rounded-xl bg-slate-900 border border-white/10 text-slate-300 text-xs"></div>';
             const prev = function () {
                 const base = Math.max(0, parseInt(document.getElementById('ib-base').value) || 0);
                 const tot = FM_BILL.cycleTotal(base, 0, 0);
@@ -2498,7 +2499,9 @@
                     let h = '';
                     if (st.state === 'belum') h = 'Mulai dihitung: <b class="text-white">' + FM_BILL.dateText(b.startMs) + '</b>';
                     else {
-                        h = 'Estimasi berjalan: <b class="text-emerald-300 font-mono text-sm">Rp ' + FM_BILL.fmt(FM_BILL.meter(b, t)) + '</b> &nbsp;' + billBadge(st.state) +
+                        const terbayarSiklus = FM_BILL.cyclePaid ? FM_BILL.cyclePaid(b, t) : 0;
+                        h = 'Estimasi berjalan (sisa): <b class="text-emerald-300 font-mono text-sm">Rp ' + FM_BILL.fmt(FM_BILL.meter(b, t)) + '</b> &nbsp;' + billBadge(st.state) +
+                            (terbayarSiklus > 0 ? '<br>Sudah dibayar siklus ini: <b class="text-sky-300 font-mono">Rp ' + FM_BILL.fmt(terbayarSiklus) + '</b>' : '') +
                             '<br>Jatuh tempo berikutnya: <b class="text-white">' + FM_BILL.dateText(st.E) + '</b> &bull; pembayaran tercatat: <b class="text-white">' + (b.paidCount || 0) + 'x</b>';
                         if (st.state === 'tempo' || st.state === 'lewat') h += '<br><span class="text-amber-300">Jatuh tempo ' + FM_BILL.dateText(st.overdueFrom) + (st.state === 'tempo' ? '; masa tenggang sampai ' + FM_BILL.dateText(st.graceEnd) : '; sudah lewat masa tenggang' + (b.autoFreeze === false ? ' (pembekuan otomatis mati)' : ' (toko otomatis dibekukan)')) + '</span>';
                         if (b.installMonths > 0) {
@@ -2507,6 +2510,20 @@
                         }
                     }
                     el.innerHTML = h;
+                }
+                const histEl = document.getElementById('ib-pay-hist');
+                if (histEl) {
+                    const pays = (b && Array.isArray(b.payments)) ? b.payments.slice().reverse() : [];
+                    if (!pays.length) histEl.innerHTML = '<span class="text-slate-500 font-bold">Catatan Pembayaran Bulanan: belum ada pembayaran tercatat.</span>';
+                    else {
+                        const totAll = pays.reduce(function (s, p) { return s + (Number(p.amount) || 0); }, 0);
+                        histEl.innerHTML = '<div class="flex justify-between items-center mb-2"><b class="text-white">Catatan Pembayaran Bulanan (' + pays.length + 'x)</b><span class="font-mono font-black text-emerald-300">Total: Rp ' + FM_BILL.fmt(totAll) + '</span></div>' +
+                            '<div class="max-h-36 overflow-y-auto space-y-1">' + pays.map(function (p, i) {
+                                return '<div class="flex justify-between items-center py-1 border-t border-white/5 text-[11px]">' +
+                                    '<span><b class="text-slate-200">' + escHtml(p.monthKey || '-') + '</b> · ' + FM_BILL.dateText(p.ms) + (p.cycle != null ? ' (Siklus #' + (p.cycle + 1) + ')' : '') + '</span>' +
+                                    '<b class="font-mono text-emerald-300">Rp ' + FM_BILL.fmt(p.amount) + '</b></div>';
+                            }).join('') + '</div>';
+                    }
                 }
             }
             document.querySelectorAll('.bn-live').forEach(function (n) {
@@ -2551,7 +2568,8 @@
             const billing = {
                 base: f.base, modePrice: 0, disc: 0, tier: tenant.tier || 'basic', a: a, segs: segs, startMs: startMs,
                 graceDays: f.graceDays, installMonths: f.installMonths,
-                autoFreeze: f.autoFreeze, trial: !!f.trial, paidCount: sameStart ? (old.paidCount || 0) : 0
+                autoFreeze: f.autoFreeze, trial: !!f.trial, paidCount: sameStart ? (old.paidCount || 0) : 0,
+                payments: sameStart && Array.isArray(old.payments) ? old.payments.slice() : []
             };
             db.collection('tenant_ctrl').doc(tenant.id).set({ billing: billing, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
                 .then(function () { billPanelFor = null; bnEditing = null; ctAudit(tenant.id, 'UBAH_BILLING', 'Provider mengatur billing estimasi' + (billing.trial ? ' (uji coba)' : ''), old ? String(old.a || 0) : '-', String(a)); if (!quiet) alert('Billing tersimpan. Meter mulai berjalan dari ' + FM_BILL.dateText(startMs) + '.'); refreshProviderViews(); })
@@ -2567,8 +2585,15 @@
             if (v === null) return;
             const n = parseInt(String(v).replace(/\D/g, '')) || 0;
             if (n <= 0) return alert('Nominal tidak valid.');
+            const nowMs = Date.now();
+            const stNow = FM_BILL.status(b, nowMs);
+            const wibD = new Date(nowMs + 7 * 3600000);
+            const monthKey = wibD.getUTCFullYear() + '-' + String(wibD.getUTCMonth() + 1).padStart(2, '0');
             const ke = (b.paidCount || 0) + 1;
-            db.collection('tenant_ctrl').doc(tenant.id).set({ billing: { paidCount: ke }, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+            const nextPayments = (Array.isArray(b.payments) ? b.payments.slice() : []).concat([{ ms: nowMs, amount: n, cycle: stNow.k, monthKey: monthKey, by: 'Tower' }]);
+            b.paidCount = ke;
+            b.payments = nextPayments;
+            db.collection('tenant_ctrl').doc(tenant.id).set({ billing: { paidCount: ke, payments: nextPayments }, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
                 .then(function () {
                     let coa = []; try { coa = JSON.parse(localStorage.getItem('fm_provider_coa') || '[]'); } catch (e) {}
                     if (!coa.length) coa = DEFAULT_PROVIDER_COA;
